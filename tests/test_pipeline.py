@@ -118,3 +118,30 @@ def test_comment_escapes_hostile_content():
     assert "@everyone" not in md and "@team" not in md
     fence = [l for l in md.splitlines() if l and set(l) == {"`"}]
     assert len(fence) == 2 and len(fence[0]) >= 5   # longer than the 4-backtick run in the evidence
+
+
+def test_sandbox_failing_tests_make_review(tmp_path):
+    from trustforge.sandbox import run_tests
+    (tmp_path / "test_x.py").write_text("def test_a():\n    assert False\n")
+    claims = run_tests(tmp_path, SHA)
+    assert len(claims) == 1 and claims[0].evidence[0].kind == "command"
+    out = challenge(claims, tmp_path, FakeProvider())
+    assert out[0].status is S.VERIFIED
+    from trustforge.policy import decide
+    assert decide(SHA, out).decision is D.REVIEW
+
+def test_sandbox_passing_tests_no_claims(tmp_path):
+    from trustforge.sandbox import run_tests
+    (tmp_path / "test_x.py").write_text("def test_a():\n    assert True\n")
+    assert run_tests(tmp_path, SHA) == []
+
+def test_sandbox_env_is_scrubbed(tmp_path, monkeypatch):
+    from trustforge.sandbox import run_tests
+    monkeypatch.setenv("SUPER_SECRET_TOKEN", "hunter2")
+    (tmp_path / "test_x.py").write_text("import os\ndef test_a():\n    assert 'SUPER_SECRET_TOKEN' not in os.environ\n")
+    assert run_tests(tmp_path, SHA) == []
+
+def test_sandbox_timeout(tmp_path):
+    from trustforge.sandbox import run_tests
+    (tmp_path / "test_x.py").write_text("import time\ndef test_a():\n    time.sleep(10)\n")
+    assert run_tests(tmp_path, SHA, timeout=2)[0].evidence[0].excerpt.startswith("timed out")

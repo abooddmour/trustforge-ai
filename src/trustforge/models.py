@@ -33,6 +33,7 @@ class Evidence:
     line_start: int
     line_end: int
     excerpt: str = ""
+    kind: str = "source"   # "source" = file lines; "command" = captured tool output
 
 
 @dataclass(frozen=True)
