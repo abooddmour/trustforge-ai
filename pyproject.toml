@@ -1,0 +1,14 @@
+[project]
+name = "trustforge-ai"
+version = "0.1.0"
+description = "Evidence-bound multi-agent gate for AI-generated pull requests"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+foundry = ["azure-ai-projects>=2.3.0", "azure-identity"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
