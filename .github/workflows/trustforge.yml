@@ -1,0 +1,35 @@
+# Runs TrustForge on pull requests. Uses `pull_request` (NOT pull_request_target) so untrusted
+# fork code never runs with write secrets. PR content is analysed as data only.
+name: trustforge
+on:
+  pull_request:
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - name: Build PR diff
+        run: git diff "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}" > pr.diff
+      - name: Run TrustForge
+        id: tf
+        run: |
+          set +e
+          python -m trustforge.cli . --sha "${{ github.event.pull_request.head.sha }}" --diff pr.diff --markdown comment.md > verdict.json
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+      - name: Post comment
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python scripts/post_comment.py comment.md
+      - name: Enforce verdict
+        if: steps.tf.outputs.code == '2'
+        run: echo "TrustForge BLOCK" && exit 1
