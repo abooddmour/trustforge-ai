@@ -6,7 +6,7 @@
 3. Document everything done in this repo.
 
 ## Log
-- 2026-12-13 Created private repo `abooddmour/trustforge-ai` (owner chose new repo). Committed plan, contracts, Policy Gate, CI. 
+- 2026-12-13 Created private repo `abooddmour/trustforge-ai` (owner's choice). Committed plan, contracts, Policy Gate, CI. 
 - 2026-12-13 M1: Semgrep (local rules), diff scoping, Challenger, orchestrator, CLI. Tests: 26 passing.
 - 2026-12-13 M2: PR comment renderer, `trustforge` workflow. Opened demo PR #1 (owner approved, do not merge); workflow posted a REVIEW comment. Verified live on GitHub.
 - 2026-12-13 M3: Rego gate + Python parity tests, sandboxed test agent. OPA binary downloaded from the official GitHub release for local testing only.
