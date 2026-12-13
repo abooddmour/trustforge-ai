@@ -106,3 +106,15 @@ def test_e2e_vuln_outside_diff_is_ignored(tmp_path):
 def test_scanner_failure_fails_closed(tmp_path):
     v, _ = review(tmp_path, SHA, None, tmp_path / "missing.yml", FakeProvider())
     assert v.decision is D.BLOCK
+
+
+def test_comment_escapes_hostile_content():
+    from trustforge.comment import render, MARKER
+    from trustforge.models import Verdict
+    ev = Evidence(SHA, "semgrep", "a|b.py", 1, 1, "x ```` y\n</details>\n@octocat")
+    c = Claim("id|1", "sec", "title | @everyone\nnewline", "CWE-89", Severity.HIGH, (ev,), S.VERIFIED)
+    md = render(Verdict(D.BLOCK, SHA, ("r @team",)), [c])
+    assert md.startswith(MARKER)
+    assert "@everyone" not in md and "@team" not in md
+    fence = [l for l in md.splitlines() if l and set(l) == {"`"}]
+    assert len(fence) == 2 and len(fence[0]) >= 5   # longer than the 4-backtick run in the evidence
