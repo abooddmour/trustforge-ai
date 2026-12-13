@@ -15,7 +15,7 @@ PR diff -> Orchestrator (deterministic)
 |---|---|
 | Data contracts, Policy Gate, Rego parity | done, tested |
 | Semgrep reviewer, diff scoping, Challenger, sandboxed test agent | done, tested offline with a deterministic fake LLM |
-| PR comment + GitHub workflow | code done; **not yet run on a real PR** |
+| PR comment + GitHub workflow | done; ran on a real demo PR (#1), verdict comment posted (offline mode, so REVIEW) |
 | Foundry provider | written from official docs, **not yet run against a live Foundry project** (call shape unit-tested with fakes) |
 | Foundry tracing, agent evaluators | not started (needs Azure) |
 | LLM variants of the benchmark | not run (needs Azure) |
