@@ -9,11 +9,11 @@ import hashlib
 
 
 class FoundryProvider:
-    def __init__(self, endpoint: str, model: str, project=None, name_prefix: str = "trustforge"):
+    def __init__(self, endpoint: str, model: str, project=None, name_prefix: str = "trustforge", credential=None):
         if project is None:  # lazy import so the offline core needs no Azure packages
             from azure.ai.projects import AIProjectClient
             from azure.identity import DefaultAzureCredential
-            project = AIProjectClient(endpoint=endpoint, credential=DefaultAzureCredential())
+            project = AIProjectClient(endpoint=endpoint, credential=credential or DefaultAzureCredential())
         self.project, self.model, self.prefix = project, model, name_prefix
         self._agents: dict[str, str] = {}
 
