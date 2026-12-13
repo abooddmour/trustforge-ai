@@ -10,8 +10,6 @@ PR diff -> Orchestrator (deterministic)
             -> Policy Gate (Python == Rego) -> PASS | REVIEW | BLOCK -> PR comment -> human merges
 ```
 
-Built with AI-assisted development; design decisions, review and approvals are the owner's.
-
 ## Status (honest)
 | Part | State |
 |---|---|
