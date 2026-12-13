@@ -2,6 +2,18 @@
 
 Source: Microsoft Learn "Quickstart: create Foundry resources" (checked 2026-12-13). Commands are from that page; model/version availability varies by region, so adjust if `DeploymentModelNotSupported`. **Costs are not verified here**: check the Foundry model pricing page before deploying. Pay-per-token, our eval set is small.
 
+## Step 0: read-only look (Bash mode in Cloud Shell)
+```bash
+az account show --query "{name:name,state:state}" -o table
+az group list -o table
+az cognitiveservices account list -o table
+```
+
+## Step 1: free-trial caveat (verify BEFORE creating anything)
+Microsoft states that on a free trial, services are **disabled** when credit runs out or after 30 days, and you must *upgrade* to continue (learn.microsoft.com/azure/cost-management-billing/manage/avoid-charges-free-account). Never upgrade (project rule: free only).
+Microsoft Q&A moderators (community answers, not official docs) report that trial subscriptions often have **0 TPM quota** for OpenAI models and limited model/region availability. So before deploying, check Foundry portal -> Management -> Quota for a non-zero quota in the target region. If quota is 0, **stop**: do not upgrade; fall back to a model available for the trial, or the offline mode documented in the README.
+
+## Step 2: create (only after the owner's explicit yes)
 ```bash
 RG=trustforge-rg; RES=trustforge-res-$RANDOM; PRJ=trustforge-proj; LOC=eastus
 az group create --name $RG --location $LOC
