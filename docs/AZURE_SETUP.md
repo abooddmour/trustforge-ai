@@ -15,13 +15,15 @@ Microsoft Q&A moderators (community answers, not official docs) report that tria
 
 ## Step 2: create (only after the owner's explicit yes)
 ```bash
+# trial quota for gpt-5-mini is 0; gpt-4.1-mini GlobalStandard had 200 in eastus (owner's check 2026-12-14)
+VER=$(az cognitiveservices model list -l eastus --query "[?model.name=='gpt-4.1-mini'].model.version | [0]" -o tsv); echo $VER
 RG=trustforge-rg; RES=trustforge-res-$RANDOM; PRJ=trustforge-proj; LOC=eastus
 az group create --name $RG --location $LOC
 az cognitiveservices account create --name $RES --resource-group $RG --kind AIServices --sku S0 \
   --location $LOC --custom-domain $RES --assign-identity --allow-project-management true
 az cognitiveservices account project create --name $RES --resource-group $RG --project-name $PRJ --location $LOC
-az cognitiveservices account deployment create --name $RES --resource-group $RG --deployment-name gpt-5-mini \
-  --model-name gpt-5-mini --model-version "2025-08-07" --model-format OpenAI --sku-capacity 10 --sku-name GlobalStandard
+az cognitiveservices account deployment create --name $RES --resource-group $RG --deployment-name gpt-41-mini \
+  --model-name gpt-4.1-mini --model-version "$VER" --model-format OpenAI --sku-capacity 10 --sku-name GlobalStandard   # never a *Provisioned* SKU
 az cognitiveservices account project show --name $RES --resource-group $RG --project-name $PRJ \
   --query 'properties.endpoints."AI Foundry API"' --output tsv     # <- the endpoint (not a secret)
 ```
