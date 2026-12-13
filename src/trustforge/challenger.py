@@ -21,6 +21,8 @@ SYSTEM = (
 
 def _evidence_exists(root: Path, claim: Claim, changed: dict[str, set[int]] | None) -> bool:
     for e in claim.evidence:
+        if e.kind == "command":
+            continue  # tool output is itself the fact; sha binding is enforced by the gate
         f = (root / e.file).resolve()
         if root.resolve() not in f.parents or not f.is_file():
             return False
@@ -39,6 +41,9 @@ def challenge(claims: list[Claim], root: Path, llm: LLMProvider, changed: dict[s
     for c in claims:
         if not c.evidence or not _evidence_exists(root, c, changed):
             out.append(replace(c, status=S.REJECTED))
+            continue
+        if all(e.kind == "command" for e in c.evidence):
+            out.append(replace(c, status=S.VERIFIED))  # reproducible command result, no model opinion needed
             continue
         try:
             reply = llm.complete(SYSTEM, c.evidence[0].excerpt, f"Finding: {c.title} ({c.cwe}). Judge it.").strip().upper()
