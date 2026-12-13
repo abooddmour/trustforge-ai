@@ -17,3 +17,4 @@
 - 2026-12-14 Owner's instruction: no tool-attribution text in the repo; technology names (Azure, Foundry, models) are fine.
 - 2026-12-14 Checked free-trial rules: services disable at credit end/30 days (official); trial quota for OpenAI models may be 0 (community reports). Added a quota check step to docs/AZURE_SETUP.md.
 - 2026-12-14 Owner ran read-only checks in Cloud Shell: subscription Enabled, nothing created; registered Microsoft.CognitiveServices (free). Trial quota eastus: gpt-5-mini 0; gpt-4.1-mini GlobalStandard 200, o4-mini 100. Plan: gpt-4.1-mini GlobalStandard, pending owner's yes.
+- 2026-12-14 Owner approved creating: trustforge-rg + AIServices S0 resource + project + gpt-4.1-mini GlobalStandard cap 10 (eastus). Owner runs the block in docs/AZURE_SETUP.md Step 2.
