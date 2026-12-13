@@ -1,0 +1,65 @@
+rules:
+  - id: tf-sql-injection
+    languages: [python]
+    severity: ERROR
+    message: SQL built with string formatting/concatenation passed to execute()
+    metadata: {cwe: "CWE-89", tf_severity: high}
+    patterns:
+      - pattern-either:
+          - pattern: $C.execute(f"...", ...)
+          - pattern: $C.execute("..." % ..., ...)
+          - pattern: $C.execute("..." + ..., ...)
+          - pattern: $C.execute("...".format(...), ...)
+  - id: tf-shell-injection
+    languages: [python]
+    severity: ERROR
+    message: subprocess call with shell=True
+    metadata: {cwe: "CWE-78", tf_severity: high}
+    pattern: subprocess.$F(..., shell=True, ...)
+  - id: tf-eval
+    languages: [python]
+    severity: ERROR
+    message: eval/exec on dynamic input
+    metadata: {cwe: "CWE-95", tf_severity: high}
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)
+  - id: tf-pickle
+    languages: [python]
+    severity: ERROR
+    message: Deserialising with pickle
+    metadata: {cwe: "CWE-502", tf_severity: high}
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: pickle.load(...)
+  - id: tf-yaml-load
+    languages: [python]
+    severity: WARNING
+    message: yaml.load without a safe loader
+    metadata: {cwe: "CWE-502", tf_severity: medium}
+    patterns:
+      - pattern: yaml.load($X)
+  - id: tf-weak-hash
+    languages: [python]
+    severity: WARNING
+    message: MD5/SHA1 used
+    metadata: {cwe: "CWE-327", tf_severity: medium}
+    pattern-either:
+      - pattern: hashlib.md5(...)
+      - pattern: hashlib.sha1(...)
+  - id: tf-tls-verify-off
+    languages: [python]
+    severity: WARNING
+    message: TLS verification disabled
+    metadata: {cwe: "CWE-295", tf_severity: medium}
+    pattern: requests.$F(..., verify=False, ...)
+  - id: tf-hardcoded-secret
+    languages: [python]
+    severity: WARNING
+    message: Possible hardcoded credential
+    metadata: {cwe: "CWE-798", tf_severity: high}
+    patterns:
+      - pattern: $V = "..."
+      - metavariable-regex:
+          metavariable: $V
+          regex: (?i).*(password|passwd|secret|api_?key|token).*
