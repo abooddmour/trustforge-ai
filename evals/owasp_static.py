@@ -24,8 +24,11 @@ def main(bench: Path, out: Path):
                        cwd=bench, capture_output=True, text=True, timeout=1800)
     data = json.loads(p.stdout)
     hits = defaultdict(set)
+    spans = defaultdict(list)
     for r in data["results"]:
         hits[Path(r["path"]).stem].add(r["extra"]["metadata"]["cwe"])
+        spans[Path(r["path"]).stem].append({"cwe": r["extra"]["metadata"]["cwe"], "rule": r["check_id"].split(".")[-1],
+                                            "line_start": r["start"]["line"], "line_end": r["end"]["line"]})
     per = defaultdict(lambda: dict(tp=0, fp=0, fn=0, tn=0))
     for name, cat, real, cwe in (r[:4] for r in rows):
         if cat not in SCOPE:
@@ -46,6 +49,9 @@ def main(bench: Path, out: Path):
            "rules_sha256": hashlib.sha256(RULES.read_bytes()).hexdigest(), "semgrep_errors": len(data.get("errors", [])),
            "scored_categories": sorted(SCOPE), "per_category": {k: m(v) for k, v in sorted(per.items())}, "overall": m(tot)}
     out.write_text(json.dumps(res, indent=2))
+    # metadata only (test name, category, label, hit locations): no benchmark source is copied
+    meta = {n: {"category": c, "real": rl == "true", "hits": spans.get(n, [])} for n, c, rl, _ in (r[:4] for r in rows) if c in SCOPE}
+    out.with_name("static-claims.json").write_text(json.dumps({"benchmark_commit": res["benchmark_commit"], "tests": meta}, indent=1))
     print(json.dumps(res["overall"]), "errors:", res["semgrep_errors"])
 
 

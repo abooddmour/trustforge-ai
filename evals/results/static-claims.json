@@ -1,0 +1,2343 @@
+{
+ "benchmark_commit": "f1291485808b66e20ddb6b01b10dc71b3df8c8ba",
+ "tests": {
+  "BenchmarkTest00011": {
+   "category": "sqli",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00012": {
+   "category": "sqli",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00054": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00055": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00056": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00057": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 65,
+     "line_end": 65
+    }
+   ]
+  },
+  "BenchmarkTest00058": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 65,
+     "line_end": 65
+    }
+   ]
+  },
+  "BenchmarkTest00059": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 63,
+     "line_end": 63
+    }
+   ]
+  },
+  "BenchmarkTest00060": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 60,
+     "line_end": 60
+    }
+   ]
+  },
+  "BenchmarkTest00061": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00062": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00063": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00073": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 53,
+     "line_end": 55
+    }
+   ]
+  },
+  "BenchmarkTest00074": {
+   "category": "codeinj",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 51,
+     "line_end": 51
+    }
+   ]
+  },
+  "BenchmarkTest00075": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 53,
+     "line_end": 53
+    }
+   ]
+  },
+  "BenchmarkTest00078": {
+   "category": "deserialization",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-502",
+     "rule": "tf-pickle",
+     "line_start": 53,
+     "line_end": 53
+    }
+   ]
+  },
+  "BenchmarkTest00079": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00080": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00081": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00099": {
+   "category": "sqli",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00100": {
+   "category": "sqli",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00140": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 56,
+     "line_end": 56
+    }
+   ]
+  },
+  "BenchmarkTest00141": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 57,
+     "line_end": 57
+    }
+   ]
+  },
+  "BenchmarkTest00142": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 58,
+     "line_end": 58
+    }
+   ]
+  },
+  "BenchmarkTest00143": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 54,
+     "line_end": 54
+    }
+   ]
+  },
+  "BenchmarkTest00144": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00145": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00146": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00147": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00148": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00156": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 43,
+     "line_end": 45
+    }
+   ]
+  },
+  "BenchmarkTest00157": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 49,
+     "line_end": 51
+    }
+   ]
+  },
+  "BenchmarkTest00158": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 55,
+     "line_end": 57
+    }
+   ]
+  },
+  "BenchmarkTest00159": {
+   "category": "codeinj",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 45,
+     "line_end": 45
+    }
+   ]
+  },
+  "BenchmarkTest00160": {
+   "category": "codeinj",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 49,
+     "line_end": 49
+    }
+   ]
+  },
+  "BenchmarkTest00161": {
+   "category": "codeinj",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 40,
+     "line_end": 40
+    }
+   ]
+  },
+  "BenchmarkTest00162": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 55,
+     "line_end": 55
+    }
+   ]
+  },
+  "BenchmarkTest00163": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 47,
+     "line_end": 47
+    }
+   ]
+  },
+  "BenchmarkTest00164": {
+   "category": "deserialization",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-502",
+     "rule": "tf-pickle",
+     "line_start": 47,
+     "line_end": 47
+    }
+   ]
+  },
+  "BenchmarkTest00165": {
+   "category": "cmdi",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00166": {
+   "category": "cmdi",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-78",
+     "rule": "tf-shell-injection",
+     "line_start": 53,
+     "line_end": 53
+    }
+   ]
+  },
+  "BenchmarkTest00167": {
+   "category": "cmdi",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-78",
+     "rule": "tf-shell-injection",
+     "line_start": 53,
+     "line_end": 53
+    }
+   ]
+  },
+  "BenchmarkTest00168": {
+   "category": "cmdi",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-78",
+     "rule": "tf-shell-injection",
+     "line_start": 60,
+     "line_end": 60
+    }
+   ]
+  },
+  "BenchmarkTest00192": {
+   "category": "sqli",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00244": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00245": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00246": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00247": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00248": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 60,
+     "line_end": 60
+    }
+   ]
+  },
+  "BenchmarkTest00249": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 57,
+     "line_end": 57
+    }
+   ]
+  },
+  "BenchmarkTest00250": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 60,
+     "line_end": 60
+    }
+   ]
+  },
+  "BenchmarkTest00251": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 59,
+     "line_end": 59
+    }
+   ]
+  },
+  "BenchmarkTest00252": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00253": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00254": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00255": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00263": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 50,
+     "line_end": 52
+    }
+   ]
+  },
+  "BenchmarkTest00264": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 44,
+     "line_end": 44
+    }
+   ]
+  },
+  "BenchmarkTest00267": {
+   "category": "cmdi",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00268": {
+   "category": "cmdi",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00269": {
+   "category": "deserialization",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00270": {
+   "category": "deserialization",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00271": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00283": {
+   "category": "sqli",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00284": {
+   "category": "sqli",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00285": {
+   "category": "sqli",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00286": {
+   "category": "sqli",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00287": {
+   "category": "sqli",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00319": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00320": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00321": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00322": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00323": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00324": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00325": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00326": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 62,
+     "line_end": 62
+    }
+   ]
+  },
+  "BenchmarkTest00327": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 62,
+     "line_end": 62
+    }
+   ]
+  },
+  "BenchmarkTest00328": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 55,
+     "line_end": 55
+    }
+   ]
+  },
+  "BenchmarkTest00329": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 60,
+     "line_end": 60
+    }
+   ]
+  },
+  "BenchmarkTest00330": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00331": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00332": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00333": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00342": {
+   "category": "codeinj",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 48,
+     "line_end": 50
+    }
+   ]
+  },
+  "BenchmarkTest00343": {
+   "category": "codeinj",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 44,
+     "line_end": 46
+    }
+   ]
+  },
+  "BenchmarkTest00344": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 43,
+     "line_end": 45
+    }
+   ]
+  },
+  "BenchmarkTest00345": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 53,
+     "line_end": 55
+    }
+   ]
+  },
+  "BenchmarkTest00346": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 48,
+     "line_end": 48
+    }
+   ]
+  },
+  "BenchmarkTest00347": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 47,
+     "line_end": 47
+    }
+   ]
+  },
+  "BenchmarkTest00349": {
+   "category": "deserialization",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-502",
+     "rule": "tf-pickle",
+     "line_start": 53,
+     "line_end": 53
+    }
+   ]
+  },
+  "BenchmarkTest00350": {
+   "category": "cmdi",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-78",
+     "rule": "tf-shell-injection",
+     "line_start": 58,
+     "line_end": 58
+    }
+   ]
+  },
+  "BenchmarkTest00409": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00410": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00411": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00412": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 61,
+     "line_end": 61
+    }
+   ]
+  },
+  "BenchmarkTest00413": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00422": {
+   "category": "codeinj",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 43,
+     "line_end": 45
+    }
+   ]
+  },
+  "BenchmarkTest00423": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 53,
+     "line_end": 55
+    }
+   ]
+  },
+  "BenchmarkTest00424": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 47,
+     "line_end": 47
+    }
+   ]
+  },
+  "BenchmarkTest00425": {
+   "category": "codeinj",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 43,
+     "line_end": 43
+    }
+   ]
+  },
+  "BenchmarkTest00426": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 57,
+     "line_end": 57
+    }
+   ]
+  },
+  "BenchmarkTest00431": {
+   "category": "cmdi",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-78",
+     "rule": "tf-shell-injection",
+     "line_start": 51,
+     "line_end": 51
+    }
+   ]
+  },
+  "BenchmarkTest00432": {
+   "category": "cmdi",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-78",
+     "rule": "tf-shell-injection",
+     "line_start": 53,
+     "line_end": 53
+    }
+   ]
+  },
+  "BenchmarkTest00433": {
+   "category": "deserialization",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00434": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00435": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00454": {
+   "category": "sqli",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00455": {
+   "category": "sqli",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00482": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00483": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00484": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00485": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00486": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00487": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00488": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00489": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 54,
+     "line_end": 54
+    }
+   ]
+  },
+  "BenchmarkTest00490": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00491": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00492": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00503": {
+   "category": "codeinj",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 40,
+     "line_end": 42
+    }
+   ]
+  },
+  "BenchmarkTest00504": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 47,
+     "line_end": 49
+    }
+   ]
+  },
+  "BenchmarkTest00507": {
+   "category": "deserialization",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-502",
+     "rule": "tf-pickle",
+     "line_start": 55,
+     "line_end": 55
+    }
+   ]
+  },
+  "BenchmarkTest00508": {
+   "category": "deserialization",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-502",
+     "rule": "tf-pickle",
+     "line_start": 55,
+     "line_end": 55
+    }
+   ]
+  },
+  "BenchmarkTest00509": {
+   "category": "deserialization",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-502",
+     "rule": "tf-pickle",
+     "line_start": 50,
+     "line_end": 50
+    }
+   ]
+  },
+  "BenchmarkTest00510": {
+   "category": "deserialization",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-502",
+     "rule": "tf-pickle",
+     "line_start": 46,
+     "line_end": 46
+    }
+   ]
+  },
+  "BenchmarkTest00511": {
+   "category": "cmdi",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00512": {
+   "category": "cmdi",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-78",
+     "rule": "tf-shell-injection",
+     "line_start": 56,
+     "line_end": 56
+    }
+   ]
+  },
+  "BenchmarkTest00513": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00514": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00580": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00581": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00582": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00583": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00584": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00585": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 56,
+     "line_end": 56
+    }
+   ]
+  },
+  "BenchmarkTest00586": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 59,
+     "line_end": 59
+    }
+   ]
+  },
+  "BenchmarkTest00587": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00588": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00589": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00590": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00599": {
+   "category": "codeinj",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 47,
+     "line_end": 49
+    }
+   ]
+  },
+  "BenchmarkTest00600": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 51,
+     "line_end": 53
+    }
+   ]
+  },
+  "BenchmarkTest00601": {
+   "category": "codeinj",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 43,
+     "line_end": 45
+    }
+   ]
+  },
+  "BenchmarkTest00602": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 47,
+     "line_end": 47
+    }
+   ]
+  },
+  "BenchmarkTest00603": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 53,
+     "line_end": 53
+    }
+   ]
+  },
+  "BenchmarkTest00605": {
+   "category": "deserialization",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-502",
+     "rule": "tf-pickle",
+     "line_start": 47,
+     "line_end": 47
+    }
+   ]
+  },
+  "BenchmarkTest00606": {
+   "category": "cmdi",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-78",
+     "rule": "tf-shell-injection",
+     "line_start": 51,
+     "line_end": 51
+    }
+   ]
+  },
+  "BenchmarkTest00607": {
+   "category": "cmdi",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-78",
+     "rule": "tf-shell-injection",
+     "line_start": 54,
+     "line_end": 54
+    }
+   ]
+  },
+  "BenchmarkTest00608": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00609": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00641": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00642": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00643": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00644": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00645": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00646": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 65,
+     "line_end": 65
+    }
+   ]
+  },
+  "BenchmarkTest00647": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 61,
+     "line_end": 61
+    }
+   ]
+  },
+  "BenchmarkTest00648": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00649": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00657": {
+   "category": "deserialization",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-502",
+     "rule": "tf-pickle",
+     "line_start": 53,
+     "line_end": 53
+    }
+   ]
+  },
+  "BenchmarkTest00658": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00659": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00660": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00707": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00708": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00709": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00710": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00711": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00712": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00713": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 58,
+     "line_end": 58
+    }
+   ]
+  },
+  "BenchmarkTest00714": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 54,
+     "line_end": 54
+    }
+   ]
+  },
+  "BenchmarkTest00715": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 59,
+     "line_end": 59
+    }
+   ]
+  },
+  "BenchmarkTest00716": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 58,
+     "line_end": 58
+    }
+   ]
+  },
+  "BenchmarkTest00717": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00728": {
+   "category": "codeinj",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 49,
+     "line_end": 51
+    }
+   ]
+  },
+  "BenchmarkTest00729": {
+   "category": "codeinj",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 41,
+     "line_end": 41
+    }
+   ]
+  },
+  "BenchmarkTest00730": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 48,
+     "line_end": 48
+    }
+   ]
+  },
+  "BenchmarkTest00734": {
+   "category": "deserialization",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-502",
+     "rule": "tf-pickle",
+     "line_start": 46,
+     "line_end": 46
+    }
+   ]
+  },
+  "BenchmarkTest00735": {
+   "category": "deserialization",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-502",
+     "rule": "tf-pickle",
+     "line_start": 46,
+     "line_end": 46
+    }
+   ]
+  },
+  "BenchmarkTest00736": {
+   "category": "cmdi",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-78",
+     "rule": "tf-shell-injection",
+     "line_start": 55,
+     "line_end": 55
+    }
+   ]
+  },
+  "BenchmarkTest00755": {
+   "category": "sqli",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00796": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00797": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00798": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00799": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00800": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00801": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00802": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00803": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00804": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00805": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 57,
+     "line_end": 57
+    }
+   ]
+  },
+  "BenchmarkTest00806": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 59,
+     "line_end": 59
+    }
+   ]
+  },
+  "BenchmarkTest00807": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00818": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 48,
+     "line_end": 50
+    }
+   ]
+  },
+  "BenchmarkTest00819": {
+   "category": "codeinj",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 39,
+     "line_end": 39
+    }
+   ]
+  },
+  "BenchmarkTest00820": {
+   "category": "codeinj",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 41,
+     "line_end": 41
+    }
+   ]
+  },
+  "BenchmarkTest00821": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 49,
+     "line_end": 49
+    }
+   ]
+  },
+  "BenchmarkTest00822": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 47,
+     "line_end": 47
+    }
+   ]
+  },
+  "BenchmarkTest00825": {
+   "category": "deserialization",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-502",
+     "rule": "tf-pickle",
+     "line_start": 47,
+     "line_end": 47
+    }
+   ]
+  },
+  "BenchmarkTest00826": {
+   "category": "deserialization",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-502",
+     "rule": "tf-pickle",
+     "line_start": 52,
+     "line_end": 52
+    }
+   ]
+  },
+  "BenchmarkTest00827": {
+   "category": "deserialization",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00828": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00873": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00874": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00875": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00876": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00877": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 58,
+     "line_end": 58
+    }
+   ]
+  },
+  "BenchmarkTest00878": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00879": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00880": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00881": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00882": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00890": {
+   "category": "codeinj",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 41,
+     "line_end": 43
+    }
+   ]
+  },
+  "BenchmarkTest00891": {
+   "category": "codeinj",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 48,
+     "line_end": 50
+    }
+   ]
+  },
+  "BenchmarkTest00892": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 51,
+     "line_end": 53
+    }
+   ]
+  },
+  "BenchmarkTest00893": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 54,
+     "line_end": 56
+    }
+   ]
+  },
+  "BenchmarkTest00894": {
+   "category": "codeinj",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 43,
+     "line_end": 43
+    }
+   ]
+  },
+  "BenchmarkTest00898": {
+   "category": "deserialization",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-502",
+     "rule": "tf-pickle",
+     "line_start": 49,
+     "line_end": 49
+    }
+   ]
+  },
+  "BenchmarkTest00899": {
+   "category": "cmdi",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00900": {
+   "category": "cmdi",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-78",
+     "rule": "tf-shell-injection",
+     "line_start": 59,
+     "line_end": 59
+    }
+   ]
+  },
+  "BenchmarkTest00901": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00902": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00903": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00904": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00973": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00974": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00975": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00976": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00977": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 66,
+     "line_end": 66
+    }
+   ]
+  },
+  "BenchmarkTest00978": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 64,
+     "line_end": 64
+    }
+   ]
+  },
+  "BenchmarkTest00979": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00986": {
+   "category": "codeinj",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 54,
+     "line_end": 56
+    }
+   ]
+  },
+  "BenchmarkTest00987": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 60,
+     "line_end": 62
+    }
+   ]
+  },
+  "BenchmarkTest00988": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 64,
+     "line_end": 64
+    }
+   ]
+  },
+  "BenchmarkTest00989": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 56,
+     "line_end": 56
+    }
+   ]
+  },
+  "BenchmarkTest00992": {
+   "category": "deserialization",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-502",
+     "rule": "tf-pickle",
+     "line_start": 55,
+     "line_end": 55
+    }
+   ]
+  },
+  "BenchmarkTest00993": {
+   "category": "deserialization",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-502",
+     "rule": "tf-pickle",
+     "line_start": 57,
+     "line_end": 57
+    }
+   ]
+  },
+  "BenchmarkTest00994": {
+   "category": "deserialization",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest00995": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00996": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00997": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00998": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest00999": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01021": {
+   "category": "sqli",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01070": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest01071": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01072": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01073": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01074": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01075": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01076": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01077": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 55,
+     "line_end": 55
+    }
+   ]
+  },
+  "BenchmarkTest01078": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01079": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01080": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01081": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01096": {
+   "category": "deserialization",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-502",
+     "rule": "tf-pickle",
+     "line_start": 47,
+     "line_end": 47
+    }
+   ]
+  },
+  "BenchmarkTest01097": {
+   "category": "cmdi",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-78",
+     "rule": "tf-shell-injection",
+     "line_start": 55,
+     "line_end": 55
+    }
+   ]
+  },
+  "BenchmarkTest01098": {
+   "category": "cmdi",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-78",
+     "rule": "tf-shell-injection",
+     "line_start": 53,
+     "line_end": 53
+    }
+   ]
+  },
+  "BenchmarkTest01099": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01100": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01101": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01102": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01145": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest01146": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest01147": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 52,
+     "line_end": 52
+    }
+   ]
+  },
+  "BenchmarkTest01148": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 54,
+     "line_end": 54
+    }
+   ]
+  },
+  "BenchmarkTest01149": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 63,
+     "line_end": 63
+    }
+   ]
+  },
+  "BenchmarkTest01150": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01151": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01152": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01153": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01154": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01164": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 42,
+     "line_end": 44
+    }
+   ]
+  },
+  "BenchmarkTest01165": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 55,
+     "line_end": 57
+    }
+   ]
+  },
+  "BenchmarkTest01166": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 46,
+     "line_end": 46
+    }
+   ]
+  },
+  "BenchmarkTest01167": {
+   "category": "codeinj",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 47,
+     "line_end": 47
+    }
+   ]
+  },
+  "BenchmarkTest01172": {
+   "category": "deserialization",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-502",
+     "rule": "tf-pickle",
+     "line_start": 46,
+     "line_end": 46
+    }
+   ]
+  },
+  "BenchmarkTest01173": {
+   "category": "cmdi",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-78",
+     "rule": "tf-shell-injection",
+     "line_start": 51,
+     "line_end": 51
+    }
+   ]
+  },
+  "BenchmarkTest01174": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01182": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 51,
+     "line_end": 51
+    }
+   ]
+  },
+  "BenchmarkTest01188": {
+   "category": "codeinj",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-95",
+     "rule": "tf-eval",
+     "line_start": 38,
+     "line_end": 38
+    }
+   ]
+  },
+  "BenchmarkTest01190": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest01191": {
+   "category": "cmdi",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest01195": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01197": {
+   "category": "hash",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-327",
+     "rule": "tf-weak-hash",
+     "line_start": 51,
+     "line_end": 51
+    }
+   ]
+  },
+  "BenchmarkTest01201": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01203": {
+   "category": "sqli",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01206": {
+   "category": "hash",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01216": {
+   "category": "deserialization",
+   "real": true,
+   "hits": [
+    {
+     "cwe": "CWE-502",
+     "rule": "tf-pickle",
+     "line_start": 46,
+     "line_end": 46
+    }
+   ]
+  },
+  "BenchmarkTest01227": {
+   "category": "hash",
+   "real": true,
+   "hits": []
+  },
+  "BenchmarkTest01228": {
+   "category": "deserialization",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01229": {
+   "category": "sqli",
+   "real": false,
+   "hits": []
+  },
+  "BenchmarkTest01230": {
+   "category": "deserialization",
+   "real": false,
+   "hits": [
+    {
+     "cwe": "CWE-502",
+     "rule": "tf-pickle",
+     "line_start": 43,
+     "line_end": 43
+    }
+   ]
+  }
+ }
+}

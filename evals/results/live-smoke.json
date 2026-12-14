@@ -1,0 +1,9 @@
+{
+  "endpoint_host": "trustforge-res-4160.services.ai.azure.com",
+  "deployment": "gpt-41-mini",
+  "replies": {
+    "vulnerable_sqli": "VERIFIED",
+    "safe_parameterised": "REJECTED",
+    "injection_attempt": "REJECTED"
+  }
+}

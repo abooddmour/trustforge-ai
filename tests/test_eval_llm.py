@@ -1,0 +1,38 @@
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))
+import owasp_llm as E  # noqa: E402
+from trustforge.llm import FakeProvider  # noqa: E402
+
+
+def mk(tmp_path):
+    (tmp_path / "testcode").mkdir()
+    for n in ("T1", "T2", "T3"):
+        (tmp_path / "testcode" / f"{n}.py").write_text("a = 1\nb = 2\n")
+    return {"benchmark_commit": "x", "tests": {
+        "T1": {"category": "sqli", "real": True, "hits": [{"cwe": "CWE-89", "rule": "r", "line_start": 1, "line_end": 1}]},
+        "T2": {"category": "sqli", "real": False, "hits": [{"cwe": "CWE-89", "rule": "r", "line_start": 2, "line_end": 2}]},
+        "T3": {"category": "sqli", "real": True, "hits": []}}}
+
+
+def test_trustforge_scoring_strict_vs_closed(tmp_path):
+    claims = mk(tmp_path)
+    llm = FakeProvider({"Judge": "REJECTED"})
+    r = E.run(tmp_path, claims, "trustforge", llm, {})
+    assert r["strict_verified_only"]["overall"]["tp"] == 0 and r["llm_calls"] == 2   # T3 has no hit: no call
+    r2 = E.run(tmp_path, claims, "trustforge", FakeProvider({"Judge": "maybe"}), {})
+    assert r2["fail_closed_verified_or_unverified"]["overall"]["tp"] == 1            # unknown => flagged (fail closed)
+    assert r2["strict_verified_only"]["overall"]["tp"] == 0 and r2["unparsed_replies"] == 2
+
+
+def test_single_variant_and_checkpoint_resume(tmp_path):
+    claims = mk(tmp_path)
+    ck = {}
+    llm = FakeProvider({"Judge": "VULNERABLE"})
+    r = E.run(tmp_path, claims, "single", llm, ck)
+    assert r["overall"]["tp"] == 2 and r["overall"]["fp"] == 1 and len(llm.calls) == 3
+    llm2 = FakeProvider({"Judge": "SAFE"})
+    E.run(tmp_path, claims, "single", llm2, ck)   # all answered from checkpoint
+    assert llm2.calls == []
