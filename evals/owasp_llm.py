@@ -7,7 +7,7 @@ Variants (same 294 in-scope tests as owasp_static.py):
 Reported twice for trustforge: strict (VERIFIED only) and fail-closed (VERIFIED or UNVERIFIED flagged,
 which is what the Policy Gate does: unknown => REVIEW).
 
-Usage: python evals/owasp_llm.py <bench> <static-claims.json> <variant> <out.json> --endpoint E --deployment D
+Usage: python evals/owasp_llm.py <bench> <static-claims.json> <single|trustforge|both> <out.json> --endpoint E --deployment D
        python evals/owasp_llm.py ... --fake     # offline wiring test with the fake provider, no Azure
 Resumable: replies are checkpointed to <out>.ckpt.json; re-running continues. Retries 429/transient errors.
 """
@@ -92,7 +92,7 @@ def run(bench: Path, claims: dict, variant: str, llm, ckpt: dict):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("bench", type=Path); ap.add_argument("claims", type=Path)
-    ap.add_argument("variant", choices=["single", "trustforge"]); ap.add_argument("out", type=Path)
+    ap.add_argument("variant", choices=["single", "trustforge", "both"]); ap.add_argument("out", type=Path)
     ap.add_argument("--endpoint"); ap.add_argument("--deployment"); ap.add_argument("--fake", action="store_true")
     a = ap.parse_args()
     if a.fake:
@@ -103,15 +103,17 @@ def main():
         from azure.identity import DeviceCodeCredential
         from trustforge.foundry import FoundryProvider
         llm = FoundryProvider(a.endpoint, a.deployment, credential=DeviceCodeCredential(tenant_id=os.environ.get("TF_TENANT") or None))
-    ck = a.out.with_suffix(".ckpt.json")
-    ckpt = json.loads(ck.read_text()) if ck.exists() else {}
-    try:
-        res = run(a.bench, json.loads(a.claims.read_text()), a.variant, llm, ckpt)
-    finally:
-        ck.write_text(json.dumps(ckpt))
-    a.out.write_text(json.dumps(res, indent=2))
-    print(json.dumps(res.get("overall") or res["strict_verified_only"]["overall"]))
-
+    claims = json.loads(a.claims.read_text())
+    for v in (["single", "trustforge"] if a.variant == "both" else [a.variant]):
+        out = a.out.with_name(f"{a.out.stem}-{v}.json") if a.variant == "both" else a.out
+        ck = out.with_suffix(".ckpt.json")
+        ckpt = json.loads(ck.read_text()) if ck.exists() else {}
+        try:
+            res = run(a.bench, claims, v, llm, ckpt)
+        finally:
+            ck.write_text(json.dumps(ckpt))
+        out.write_text(json.dumps(res, indent=2))
+        print(v, json.dumps(res.get("overall") or res["strict_verified_only"]["overall"]), flush=True)
 
 if __name__ == "__main__":
     main()
