@@ -1,4 +1,4 @@
-# Foundry tracing plan (not done; needs the owner's yes)
+# Foundry tracing plan (decided 2026-12-14: NOT doing it; local tracing only)
 
 Sources (checked 2026-12-14): learn.microsoft.com/azure/foundry/observability/how-to/trace-agent-setup and azure.microsoft.com/pricing/details/foundryobservability.
 
