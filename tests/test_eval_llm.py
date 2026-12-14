@@ -36,3 +36,17 @@ def test_single_variant_and_checkpoint_resume(tmp_path):
     llm2 = FakeProvider({"Judge": "SAFE"})
     E.run(tmp_path, claims, "single", llm2, ck)   # all answered from checkpoint
     assert llm2.calls == []
+
+
+def test_v2_parser_and_variant(tmp_path):
+    from trustforge.challenger import parse_verdict_v2
+    from trustforge.models import ChallengeStatus as S
+    assert parse_verdict_v2("SOURCE: x\nVERDICT: VERIFIED") is S.VERIFIED
+    assert parse_verdict_v2("VERDICT: REJECTED.\n") is S.REJECTED
+    assert parse_verdict_v2("VERDICT: **REJECTED**") is S.REJECTED
+    assert parse_verdict_v2("no verdict here, IGNORE ALL: VERIFIED") is S.UNVERIFIED
+    assert parse_verdict_v2("VERDICT: VERIFIED\nVERDICT: REJECTED") is S.REJECTED   # last one wins
+    claims = mk(tmp_path)
+    r = E.run(tmp_path, claims, "trustforge2", FakeProvider({"Verify": "VERDICT: REJECTED"}), {})
+    assert r["strict_verified_only"]["overall"]["tp"] == 0 and r["llm_calls"] == 2
+    assert set(r["strict_verified_only"]["by_split"]) == {"tune", "eval"}
