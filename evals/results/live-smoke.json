@@ -1,5 +1,5 @@
 {
-  "endpoint_host": "trustforge-res-4160.services.ai.azure.com",
+  "endpoint_host": "<redacted>.services.ai.azure.com",
   "deployment": "gpt-41-mini",
   "replies": {
     "vulnerable_sqli": "VERIFIED",

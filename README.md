@@ -1,57 +1,103 @@
 # TrustForge AI
 
-Evidence-bound multi-agent gate for AI-generated pull requests. Findings must carry tool evidence bound to the PR head commit; an independent Challenger tries to refute them; a deterministic, fail-closed Policy Gate (Python + Rego, parity-tested) returns PASS / REVIEW / BLOCK; a human merges.
+[![CI](https://github.com/abooddmour/trustforge-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/abooddmour/trustforge-ai/actions/workflows/ci.yml)
+![python](https://img.shields.io/badge/python-3.10%2B-blue)
+![gate](https://img.shields.io/badge/gate-fail--closed-success)
 
-```
-PR diff -> Orchestrator (deterministic)
-            |-> Security Reviewer (Semgrep, local rules) -> claims + evidence @ SHA
-            |-> Engineering & Test (sandboxed test run)   -> claims + command evidence
-            -> Challenger (evidence re-check + LLM judgement) -> VERIFIED / REJECTED / UNVERIFIED
-            -> Policy Gate (Python == Rego) -> PASS | REVIEW | BLOCK -> PR comment -> human merges
-```
+**An evidence-bound, multi-agent gate for AI-generated pull requests.**
+Agents propose findings. An independent Challenger tries to refute them. A deterministic, fail-closed Policy Gate decides PASS, REVIEW or BLOCK. A human merges.
 
 ![demo](docs/demo.gif)
 
-The GIF is a rendering of two real offline runs (a vulnerable file gives REVIEW because no model verifies it; a clean file gives PASS). Output is condensed from the CLI's JSON.
+*Two real offline runs: a vulnerable file gives REVIEW (no model has verified it, so it cannot pass), a clean file gives PASS. Output is condensed from the CLI's JSON.*
 
-## Status (honest)
-| Part | State |
-|---|---|
-| Data contracts, Policy Gate, Rego parity | done, tested |
-| Semgrep reviewer, diff scoping, Challenger, sandboxed test agent | done, tested offline with a deterministic fake LLM |
-| PR comment + GitHub workflow | done; ran on a real demo PR (#1), verdict comment posted (offline mode, so REVIEW) |
-| Foundry provider | run live against Foundry (3-call smoke test and the benchmark run) |
-| Tracing | local JSONL spans per stage with commit SHA (`--trace`). **Not** Foundry/Application Insights tracing: that needs extra Azure resources and was not set up |
-| Foundry agent evaluators | not used; the benchmark harness computes precision/recall directly |
-| GitHub Action | runs the offline pipeline only (no model in CI, so findings stay UNVERIFIED and the verdict is REVIEW) |
-| LLM variants of the benchmark | run (see Evaluation): v2 Challenger raises precision, recall stays rule-bound |
+## Why
 
-## Quick start
+AI tools now write a lot of code, and someone has to decide whether it is safe to merge. Static scanners raise many false alarms. LLM reviewers can be wrong, and a pull request can carry text aimed at the reviewer itself. TrustForge treats both as untrusted and lets code, not a model, make the final call.
+
+## How it works
+
+```mermaid
+flowchart LR
+    PR[Pull request diff] --> O[Orchestrator<br/>fixed order, no model in control]
+    O --> S[Security Reviewer<br/>Semgrep + evidence @ commit SHA]
+    O --> T[Engineering and Test agent<br/>sandboxed test run]
+    S --> C[Challenger<br/>VERIFIED / REJECTED / UNVERIFIED]
+    T --> C
+    C --> G[Policy Gate<br/>Python = Rego, fail-closed]
+    G --> R{PASS / REVIEW / BLOCK}
+    R --> H[PR comment, human merges]
 ```
-pip install -e ".[dev]" && pytest
-python -m trustforge.cli samples --sha $(printf 'a%.0s' {1..40}) --offline
-```
-Offline mode keeps every claim UNVERIFIED, so vulnerable code yields REVIEW, never PASS.
 
-## Evaluation (OWASP Benchmark for Python v0.1, GPL-3.0, not vendored)
-Scope: the 5 categories the rules target (294 of 1,230 tests: sqli, cmdi, codeinj, deserialization, hash). Model: gpt-4.1-mini (2025-04-14, Foundry, GlobalStandard). One run per variant, temperature not controlled, no confidence intervals: treat differences of a few points as noise. Raw results: `evals/results/`.
+Three rules hold the design together:
 
-Tests are split by a hash of the test name into two halves (`tune` / `eval`). Challenger prompt v2 was written before any per-test result of v2 existed, was not adjusted afterwards, and both halves are reported. (It was motivated by the aggregate failure of v1, so it is not blind to that.)
+1. **No evidence, no claim.** Every finding is bound to a file, line range and the PR head commit SHA. Evidence that does not exist at that place, or belongs to another commit, is rejected.
+2. **PR content is data, never instructions.** Untrusted code is only ever sent inside a delimited data block, never in a system prompt, and the closing delimiter is neutralised.
+3. **Unknown never means PASS.** A scanner or agent failure blocks. A model failure or unparseable answer leaves the claim UNVERIFIED, which the gate turns into REVIEW.
 
-| Variant | LLM calls | All 294: P / R | Eval half: P / R | FP / TP (all) |
+The gate exists twice, in Python ([`policy.py`](src/trustforge/policy.py)) and in Rego ([`policy/gate.rego`](policy/gate.rego)), and a test checks that both return the same decision for every case in the table.
+
+## Results
+
+Benchmark: [OWASP Benchmark for Python](https://github.com/OWASP-Benchmark/BenchmarkPython) v0.1 (GPL-3.0, not included in this repo), the 294 tests in the 5 categories the rules cover (sqli, cmdi, codeinj, deserialization, hash). Model: gpt-4.1-mini on Microsoft Foundry. **One run per variant, no confidence intervals: treat differences of a few points as noise.**
+
+![results](docs/assets/results.png)
+
+| Variant | LLM calls | All 294: precision / recall | Held-out half: precision / recall | False positives / true positives |
 |---|---|---|---|---|
 | Static only (Semgrep, local rules) | 0 | 62.1% / 60.6% | 60.3% / 64.4% | 47 / 77 |
 | Single agent (model reads the whole file) | 294 | 69.4% / 98.4% | 65.9% / 98.3% | 55 / 125 |
 | TrustForge v1 (Challenger sees +/-15 lines, one-word verdict) | 124 | 62.0% / 59.1% | 60.0% / 61.0% | 46 / 75 |
-| **TrustForge v2** (Challenger traces source, sink, data flow) | 124 | **80.9%** / 53.5% | **83.7%** / 61.0% | **16** / 68 |
+| **TrustForge v2** (Challenger traces source, sink and data flow) | 124 | **80.9%** / 53.5% | **83.7%** / 61.0% | **16** / 68 |
 
-What this shows:
-- v1 did not help: the Challenger rejected 3 of 124 hits.
-- v2 cut false positives from 47 to 16 (about 66% fewer) and raised precision from 62.1% to 80.9%, at the cost of 9 of the 77 true positives. On the eval half precision went from 60.3% (static) to 83.7%.
-- Recall is bounded by the hand-written rules (they miss about 40% of vulnerable files, and all 5 sqli cases). The single agent finds almost everything (98.4% recall) but has lower precision, and produces no commit-bound evidence or fail-closed gate.
-- Not tested: combining both (use the model as an extra finder, keep the Challenger and the gate), other models, other benchmark categories, variance across repeated runs.
+- v1 did not help: the Challenger rejected 3 of 124 static hits.
+- v2 cut false positives from 47 to 16 and raised precision from 62.1% to 80.9%, at the cost of 9 of the 77 true positives.
+- Recall is bounded by the hand-written rules, which miss about 40% of vulnerable files and all 5 sqli cases. The single agent finds almost everything but has lower precision, and gives no commit-bound evidence or fail-closed gate.
+- Method: tests are split by a hash of the test name into two halves. The v2 prompt and the split were fixed before v2 ran and were not adjusted afterwards; both halves are reported. The prompt was motivated by v1's aggregate failure, so it is not blind to it.
 
-Commands: `python evals/owasp_static.py <bench> evals/results/static-only.json`, then `python evals/owasp_llm.py <bench> evals/results/static-claims.json both evals/results/llm-eval.json --endpoint <project endpoint> --deployment gpt-41-mini` and the same with `trustforge2`.
-Live Foundry smoke test: 3 calls, `evals/results/live-smoke.json`.
+Raw results are in [`evals/results/`](evals/results/). Commands:
+```bash
+python evals/owasp_static.py <path-to-BenchmarkPython> evals/results/static-only.json
+python evals/owasp_llm.py <path-to-BenchmarkPython> evals/results/static-claims.json both evals/results/llm-eval.json \
+    --endpoint <foundry-project-endpoint> --deployment <deployment-name>
+python evals/owasp_llm.py <path-to-BenchmarkPython> evals/results/static-claims.json trustforge2 evals/results/llm-eval-trustforge2.json \
+    --endpoint <foundry-project-endpoint> --deployment <deployment-name>
+```
 
-See [docs/PLAN.md](docs/PLAN.md) and [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
+## Quick start (offline, no Azure needed)
+
+```bash
+pip install -e ".[dev]"
+pytest                                   # 37 tests (Rego parity tests need `opa` on PATH)
+python -m trustforge.cli samples --sha $(printf 'a%.0s' {1..40}) --offline --trace trace.jsonl
+```
+Offline mode uses a deterministic fake model that never verifies anything, so vulnerable code yields REVIEW and never PASS. `--trace` writes one JSON line per stage (scan, challenge, gate) with the commit SHA.
+
+A [GitHub workflow](.github/workflows/trustforge.yml) runs the offline pipeline on pull requests and posts the verdict as a comment. It uses `pull_request`, not `pull_request_target`, so fork code never runs with write secrets.
+
+## Repository layout
+
+| Path | What |
+|---|---|
+| `src/trustforge/` | contracts, orchestrator, scanner, Challenger, sandboxed test agent, gate, Foundry provider, local tracing |
+| `policy/gate.rego` | the same gate in Rego (OPA) |
+| `rules/` | Semgrep rules used by the Security Reviewer |
+| `evals/` | benchmark harness and raw results |
+| `docs/` | [plan](docs/PLAN.md), [threat model](docs/THREAT_MODEL.md), [Azure setup](docs/AZURE_SETUP.md), [tracing notes](docs/TRACING_PLAN.md), [work log](docs/WORKLOG.md) |
+
+## Limitations
+
+- Findings come from a small hand-written rule set, so recall is bounded by it.
+- The GitHub workflow has no model in CI: findings stay UNVERIFIED and the verdict is REVIEW. The model-backed Challenger was run through the benchmark harness, not wired into the workflow.
+- Tracing is local (JSONL). It is not Foundry portal / Application Insights tracing.
+- The test sandbox is process-level containment only, not a security boundary. Run it inside an ephemeral CI runner.
+- A claim with no evidence is ignored by the gate by design ("no evidence = doesn't count").
+- Single benchmark, single run per variant, Python only.
+
+## Next
+
+Use the model as an additional finder (to recover recall) while keeping the Challenger and the gate; repeat runs for variance; more categories and models; Foundry portal tracing; a model-backed workflow.
+
+## Acknowledgements
+
+Built on [Semgrep](https://semgrep.dev/), [Open Policy Agent](https://www.openpolicyagent.org/), Microsoft Foundry and the OWASP Benchmark for Python. Built as a final project for the Founderz x Microsoft Agent Architect program.
