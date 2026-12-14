@@ -53,6 +53,24 @@
         "precision": null,
         "recall": 0.0
       }
+    },
+    "by_split": {
+      "tune": {
+        "tp": 39,
+        "fp": 22,
+        "fn": 29,
+        "tn": 65,
+        "precision": 0.639344262295082,
+        "recall": 0.5735294117647058
+      },
+      "eval": {
+        "tp": 36,
+        "fp": 24,
+        "fn": 23,
+        "tn": 56,
+        "precision": 0.6,
+        "recall": 0.6101694915254238
+      }
     }
   },
   "fail_closed_verified_or_unverified": {
@@ -104,6 +122,24 @@
         "tn": 11,
         "precision": null,
         "recall": 0.0
+      }
+    },
+    "by_split": {
+      "tune": {
+        "tp": 39,
+        "fp": 22,
+        "fn": 29,
+        "tn": 65,
+        "precision": 0.639344262295082,
+        "recall": 0.5735294117647058
+      },
+      "eval": {
+        "tp": 36,
+        "fp": 24,
+        "fn": 23,
+        "tn": 56,
+        "precision": 0.6,
+        "recall": 0.6101694915254238
       }
     },
     "note": "identical to strict: no UNVERIFIED replies occurred (as reported by the run)"

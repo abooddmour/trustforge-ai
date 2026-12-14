@@ -1,0 +1,147 @@
+{
+  "variant": "trustforge2",
+  "benchmark_commit": "f1291485808b66e20ddb6b01b10dc71b3df8c8ba",
+  "llm_calls": 124,
+  "unparsed_replies": 0,
+  "strict_verified_only": {
+    "overall": {
+      "tp": 68,
+      "fp": 16,
+      "fn": 59,
+      "tn": 151,
+      "precision": 0.8095238095238095,
+      "recall": 0.5354330708661418
+    },
+    "per_category": {
+      "cmdi": {
+        "tp": 7,
+        "fp": 2,
+        "fn": 6,
+        "tn": 5,
+        "precision": 0.7777777777777778,
+        "recall": 0.5384615384615384
+      },
+      "codeinj": {
+        "tp": 20,
+        "fp": 10,
+        "fn": 0,
+        "tn": 23,
+        "precision": 0.6666666666666666,
+        "recall": 1.0
+      },
+      "deserialization": {
+        "tp": 13,
+        "fp": 4,
+        "fn": 5,
+        "tn": 32,
+        "precision": 0.7647058823529411,
+        "recall": 0.7222222222222222
+      },
+      "hash": {
+        "tp": 28,
+        "fp": 0,
+        "fn": 43,
+        "tn": 80,
+        "precision": 1.0,
+        "recall": 0.39436619718309857
+      },
+      "sqli": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 5,
+        "tn": 11,
+        "precision": null,
+        "recall": 0.0
+      }
+    },
+    "by_split": {
+      "tune": {
+        "tp": 32,
+        "fp": 9,
+        "fn": 36,
+        "tn": 78,
+        "precision": 0.7804878048780488,
+        "recall": 0.47058823529411764
+      },
+      "eval": {
+        "tp": 36,
+        "fp": 7,
+        "fn": 23,
+        "tn": 73,
+        "precision": 0.8372093023255814,
+        "recall": 0.6101694915254238
+      }
+    }
+  },
+  "fail_closed_verified_or_unverified": {
+    "overall": {
+      "tp": 68,
+      "fp": 16,
+      "fn": 59,
+      "tn": 151,
+      "precision": 0.8095238095238095,
+      "recall": 0.5354330708661418
+    },
+    "per_category": {
+      "cmdi": {
+        "tp": 7,
+        "fp": 2,
+        "fn": 6,
+        "tn": 5,
+        "precision": 0.7777777777777778,
+        "recall": 0.5384615384615384
+      },
+      "codeinj": {
+        "tp": 20,
+        "fp": 10,
+        "fn": 0,
+        "tn": 23,
+        "precision": 0.6666666666666666,
+        "recall": 1.0
+      },
+      "deserialization": {
+        "tp": 13,
+        "fp": 4,
+        "fn": 5,
+        "tn": 32,
+        "precision": 0.7647058823529411,
+        "recall": 0.7222222222222222
+      },
+      "hash": {
+        "tp": 28,
+        "fp": 0,
+        "fn": 43,
+        "tn": 80,
+        "precision": 1.0,
+        "recall": 0.39436619718309857
+      },
+      "sqli": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 5,
+        "tn": 11,
+        "precision": null,
+        "recall": 0.0
+      }
+    },
+    "by_split": {
+      "tune": {
+        "tp": 32,
+        "fp": 9,
+        "fn": 36,
+        "tn": 78,
+        "precision": 0.7804878048780488,
+        "recall": 0.47058823529411764
+      },
+      "eval": {
+        "tp": 36,
+        "fp": 7,
+        "fn": 23,
+        "tn": 73,
+        "precision": 0.8372093023255814,
+        "recall": 0.6101694915254238
+      }
+    },
+    "note": "identical to strict: no UNVERIFIED replies occurred (as reported by the run)"
+  }
+}

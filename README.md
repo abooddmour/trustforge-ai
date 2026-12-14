@@ -18,7 +18,7 @@ PR diff -> Orchestrator (deterministic)
 | PR comment + GitHub workflow | done; ran on a real demo PR (#1), verdict comment posted (offline mode, so REVIEW) |
 | Foundry provider | run live against Foundry (3-call smoke test and the benchmark run) |
 | Foundry tracing, agent evaluators | not started (needs Azure) |
-| LLM variants of the benchmark | run once (see Evaluation); Challenger did not improve precision |
+| LLM variants of the benchmark | run (see Evaluation): v2 Challenger raises precision, recall stays rule-bound |
 
 ## Quick start
 ```
@@ -28,17 +28,24 @@ python -m trustforge.cli samples --sha $(printf 'a%.0s' {1..40}) --offline
 Offline mode keeps every claim UNVERIFIED, so vulnerable code yields REVIEW, never PASS.
 
 ## Evaluation (OWASP Benchmark for Python v0.1, GPL-3.0, not vendored)
-Scope: the 5 categories the rules target (294 of 1,230 tests: sqli, cmdi, codeinj, deserialization, hash). Model: gpt-4.1-mini (2025-04-14, Foundry, GlobalStandard). One run per variant, temperature not controlled, so treat differences of a few points as noise. Raw results: `evals/results/`.
+Scope: the 5 categories the rules target (294 of 1,230 tests: sqli, cmdi, codeinj, deserialization, hash). Model: gpt-4.1-mini (2025-04-14, Foundry, GlobalStandard). One run per variant, temperature not controlled, no confidence intervals: treat differences of a few points as noise. Raw results: `evals/results/`.
 
-| Variant | LLM calls | Precision | Recall | TP / FP / FN / TN |
+Tests are split by a hash of the test name into two halves (`tune` / `eval`). Challenger prompt v2 was written before any per-test result of v2 existed, was not adjusted afterwards, and both halves are reported. (It was motivated by the aggregate failure of v1, so it is not blind to that.)
+
+| Variant | LLM calls | All 294: P / R | Eval half: P / R | FP / TP (all) |
 |---|---|---|---|---|
-| Static only (Semgrep, local rules) | 0 | 62.1% | 60.6% | 77 / 47 / 50 / 120 |
-| Single agent (model reads the whole file) | 294 | 69.4% | 98.4% | 125 / 55 / 2 / 112 |
-| TrustForge (Semgrep + Challenger on the hit) | 124 | 62.0% | 59.1% | 75 / 46 / 52 / 121 |
+| Static only (Semgrep, local rules) | 0 | 62.1% / 60.6% | 60.3% / 64.4% | 47 / 77 |
+| Single agent (model reads the whole file) | 294 | 69.4% / 98.4% | 65.9% / 98.3% | 55 / 125 |
+| TrustForge v1 (Challenger sees +/-15 lines, one-word verdict) | 124 | 62.0% / 59.1% | 60.0% / 61.0% | 46 / 75 |
+| **TrustForge v2** (Challenger traces source, sink, data flow) | 124 | **80.9%** / 53.5% | **83.7%** / 61.0% | **16** / 68 |
 
-**Result: the hypothesis that the Challenger improves precision was not supported.** The Challenger rejected only 3 of 124 static hits (2 real vulnerabilities and 1 false positive), so TrustForge behaves almost exactly like the static baseline. Recall is capped by the hand-written rules (they miss about 40% of the vulnerable files), which the single agent does not suffer from because it reads every file. The single agent has the best numbers here, but it produces no evidence bound to a commit and has no fail-closed gate, which is the property TrustForge is built for. Possible reasons for the weak Challenger (not tested): the prompt asks for a verdict without requiring a data-flow trace, and the benchmark's false positives are data-flow traps that look vulnerable locally.
+What this shows:
+- v1 did not help: the Challenger rejected 3 of 124 hits.
+- v2 cut false positives from 47 to 16 (about 66% fewer) and raised precision from 62.1% to 80.9%, at the cost of 9 of the 77 true positives. On the eval half precision went from 60.3% (static) to 83.7%.
+- Recall is bounded by the hand-written rules (they miss about 40% of vulnerable files, and all 5 sqli cases). The single agent finds almost everything (98.4% recall) but has lower precision, and produces no commit-bound evidence or fail-closed gate.
+- Not tested: combining both (use the model as an extra finder, keep the Challenger and the gate), other models, other benchmark categories, variance across repeated runs.
 
-Commands: `python evals/owasp_static.py <bench> evals/results/static-only.json`, then `python evals/owasp_llm.py <bench> evals/results/static-claims.json both evals/results/llm-eval.json --endpoint <project endpoint> --deployment gpt-41-mini`.
+Commands: `python evals/owasp_static.py <bench> evals/results/static-only.json`, then `python evals/owasp_llm.py <bench> evals/results/static-claims.json both evals/results/llm-eval.json --endpoint <project endpoint> --deployment gpt-41-mini` and the same with `trustforge2`.
 Live Foundry smoke test: 3 calls, `evals/results/live-smoke.json`.
 
 See [docs/PLAN.md](docs/PLAN.md) and [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
