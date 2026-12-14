@@ -40,7 +40,7 @@ The gate exists twice, in Python ([`policy.py`](src/trustforge/policy.py)) and i
 
 ## Results
 
-Benchmark: [OWASP Benchmark for Python](https://github.com/OWASP-Benchmark/BenchmarkPython) v0.1 (GPL-3.0, not included in this repo), the 294 tests in the 5 categories the rules cover (sqli, cmdi, codeinj, deserialization, hash). Model: gpt-4.1-mini on Microsoft Foundry. **One run per variant, no confidence intervals: treat differences of a few points as noise.**
+Benchmark: [OWASP Benchmark for Python](https://github.com/OWASP-Benchmark/BenchmarkPython) v0.1 (GPL-3.0, not included in this repo), the 294 tests in the 5 categories the rules cover (sqli, cmdi, codeinj, deserialization, hash). Model: gpt-4.1-mini on Microsoft Foundry. The first table is a single run per variant; the repeated-run table below has 3 runs each.
 
 ![results](docs/assets/results.png)
 
@@ -56,6 +56,20 @@ Benchmark: [OWASP Benchmark for Python](https://github.com/OWASP-Benchmark/Bench
 - Recall is bounded by the hand-written rules, which miss about 40% of vulnerable files and all 5 sqli cases. The single agent finds almost everything but has lower precision, and gives no commit-bound evidence or fail-closed gate.
 - Method: tests are split by a hash of the test name into two halves. The v2 prompt and the split were fixed before v2 ran and were not adjusted afterwards; both halves are reported. The prompt was motivated by v1's aggregate failure, so it is not blind to it.
 
+### Repeated runs (3 runs per variant, same model)
+
+| Variant | All 294: precision / recall (mean, min-max) | Held-out half: precision / recall (mean) |
+|---|---|---|
+| Single agent | 70.7% (70.2-71.0) / 99.2% (98.4-100) | 68.7% / 98.9% |
+| TrustForge v2 | 78.2% (74.4-81.7) / 51.4% (50.4-52.8) | 78.1% / 55.9% |
+| **Hybrid** (candidates = static hit or single-agent "vulnerable", each judged by the v2 Challenger, flagged only if VERIFIED) | **81.3%** (80.3-82.7) / **86.6%** (86.6-86.6) | **81.5%** / **91.5%** |
+
+- The first v2 run (80.9%) was at the high end of its range; the 3-run mean is 78.2%.
+- The hybrid was defined before it ran and was not tuned on results. It recovers most of v2's lost recall (51% to 87%) with the highest precision, but the single agent still has the highest recall.
+- The hybrid exists in the evaluation harness only. The production pipeline still takes its candidates from Semgrep, because candidates found only by the model have no tool evidence to bind to a commit.
+- Still one benchmark, one model and 3 runs: differences of a few points remain within noise.
+- Raw files: [`evals/results/batch/`](evals/results/batch/). Command: `python evals/run_batch.py <path-to-BenchmarkPython> evals/results/static-claims.json --endpoint <endpoint> --deployment <name> --repeats 3 --workers 4`
+
 Raw results are in [`evals/results/`](evals/results/). Commands:
 ```bash
 python evals/owasp_static.py <path-to-BenchmarkPython> evals/results/static-only.json
@@ -69,7 +83,7 @@ python evals/owasp_llm.py <path-to-BenchmarkPython> evals/results/static-claims.
 
 ```bash
 pip install -e ".[dev]"
-pytest                                   # 37 tests (Rego parity tests need `opa` on PATH)
+pytest                                   # 40 tests (Rego parity tests need `opa` on PATH)
 python -m trustforge.cli samples --sha $(printf 'a%.0s' {1..40}) --offline --trace trace.jsonl
 ```
 Offline mode uses a deterministic fake model that never verifies anything, so vulnerable code yields REVIEW and never PASS. `--trace` writes one JSON line per stage (scan, challenge, gate) with the commit SHA.
