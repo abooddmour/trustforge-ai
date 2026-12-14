@@ -32,3 +32,7 @@
 - 2026-12-14 Owner created the budget alert in Cloud Shell: budget trustforge-20usd, $20 monthly, email at 80% actual, 2026-12-01 to 2027-01-31 (succeeded). Branch demo/vulnerable-pr no longer exists. Only remaining action: delete resource group trustforge-rg after submission (owner to confirm).
 - 2026-12-14 Repo polish for publication: README rewritten (diagram, results chart, limitations), identifiers redacted from docs and live-smoke.json, links checked. Repository topics and description could not be set from the work environment (settings writes are blocked): to be set by the owner in the GitHub UI. LICENSE not added yet (owner to choose).
 - 2026-12-14 Owner chose MIT: LICENSE added. Making the repository public is the owner's step (Settings).
+
+## 2026-12-14 — Production Challenger aligned with the evaluated prompt
+- `challenge()` now uses the v2 data-flow prompt (SOURCE/SINK/FLOW/SANITIZED/VERDICT) with whole-file context (max 12000 chars) sent as untrusted data; unparseable or failed replies stay UNVERIFIED. The v1 prompt is kept only for the eval baseline.
+- Tests updated; 39 passed (with opa on PATH). No model calls made.

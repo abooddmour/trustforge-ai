@@ -36,6 +36,15 @@ def _evidence_exists(root: Path, claim: Claim, changed: dict[str, set[int]] | No
     return True
 
 
+def _context(root: Path, e, limit: int = 12000) -> str:
+    """Whole-file context (bounded) so the model can trace data flow; falls back to the excerpt."""
+    try:
+        text = (root / e.file).read_text(errors="replace")
+    except Exception:
+        return e.excerpt
+    return text[:limit] if len(text) > limit else text
+
+
 def challenge(claims: list[Claim], root: Path, llm: LLMProvider, changed: dict[str, set[int]] | None = None) -> list[Claim]:
     out: list[Claim] = []
     for c in claims:
@@ -45,11 +54,12 @@ def challenge(claims: list[Claim], root: Path, llm: LLMProvider, changed: dict[s
         if all(e.kind == "command" for e in c.evidence):
             out.append(replace(c, status=S.VERIFIED))  # reproducible command result, no model opinion needed
             continue
+        e = c.evidence[0]
         try:
-            reply = llm.complete(SYSTEM, c.evidence[0].excerpt, f"Finding: {c.title} ({c.cwe}). Judge it.").strip().upper()
+            reply = llm.complete(SYSTEM_V2, _context(root, e), f"Verify this finding: {c.title} ({c.cwe}), flagged lines {e.line_start}-{e.line_end}.")
+            status = parse_verdict_v2(reply)
         except Exception:
-            reply = "UNVERIFIED"  # fail closed: unknown stays UNVERIFIED -> REVIEW at the gate
-        status = S(reply) if reply in S._value2member_map_ else S.UNVERIFIED
+            status = S.UNVERIFIED  # fail closed: unknown stays UNVERIFIED -> REVIEW at the gate
         out.append(replace(c, status=status))
     return out
 
