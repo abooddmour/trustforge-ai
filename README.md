@@ -17,7 +17,9 @@ PR diff -> Orchestrator (deterministic)
 | Semgrep reviewer, diff scoping, Challenger, sandboxed test agent | done, tested offline with a deterministic fake LLM |
 | PR comment + GitHub workflow | done; ran on a real demo PR (#1), verdict comment posted (offline mode, so REVIEW) |
 | Foundry provider | run live against Foundry (3-call smoke test and the benchmark run) |
-| Foundry tracing, agent evaluators | not started (needs Azure) |
+| Tracing | local JSONL spans per stage with commit SHA (`--trace`). **Not** Foundry/Application Insights tracing: that needs extra Azure resources and was not set up |
+| Foundry agent evaluators | not used; the benchmark harness computes precision/recall directly |
+| GitHub Action | runs the offline pipeline only (no model in CI, so findings stay UNVERIFIED and the verdict is REVIEW) |
 | LLM variants of the benchmark | run (see Evaluation): v2 Challenger raises precision, recall stays rule-bound |
 
 ## Quick start

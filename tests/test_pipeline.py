@@ -145,3 +145,22 @@ def test_sandbox_timeout(tmp_path):
     from trustforge.sandbox import run_tests
     (tmp_path / "test_x.py").write_text("import time\ndef test_a():\n    time.sleep(10)\n")
     assert run_tests(tmp_path, SHA, timeout=2)[0].evidence[0].excerpt.startswith("timed out")
+
+
+@needs_semgrep
+def test_trace_records_every_stage_with_sha(tmp_path):
+    import json
+    from trustforge.trace import Tracer
+    root = mk(tmp_path, "import sqlite3\ndef q(conn, n):\n    return conn.execute(f\"SELECT * FROM t WHERE n='{n}'\")\n")
+    out = tmp_path.parent / (tmp_path.name + "-trace.jsonl")
+    review(root, SHA, None, RULES, FakeProvider({"Judge": "VERIFIED"}), tracer=Tracer(out, SHA))
+    spans = [json.loads(l) for l in out.read_text().splitlines()]
+    assert [s["name"] for s in spans] == ["scan", "challenge", "gate"]
+    assert all(s["commit_sha"] == SHA and s["status"] == "ok" for s in spans)
+    assert spans[-1]["attrs"]["decision"] == "BLOCK"
+
+def test_trace_records_scanner_failure(tmp_path):
+    from trustforge.trace import Tracer
+    t = Tracer(None, SHA)
+    v, _ = review(tmp_path, SHA, None, tmp_path / "nope.yml", FakeProvider(), tracer=t)
+    assert v.decision is D.BLOCK and [s["name"] for s in t.spans] == ["scan", "gate"] and t.spans[0]["status"] == "error"
