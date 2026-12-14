@@ -2,6 +2,8 @@
 
 Variants (same 294 in-scope tests as owasp_static.py):
   single     : one LLM judges the whole file, no static evidence.   (calls: 294)
+  trustforge2: v2 data-flow Challenger on whole file for files with a static hit.
+  hybrid     : candidates = static hit OR single-agent VULNERABLE, judged by the v2 Challenger, flagged if VERIFIED.
   trustforge : only files with a static hit are judged by the Challenger prompt on the hit
                context; files with no hit are not flagged.            (calls: ~124)
 Reported twice for trustforge: strict (VERIFIED only) and fail-closed (VERIFIED or UNVERIFIED flagged,
@@ -14,7 +16,9 @@ Resumable: replies are checkpointed to <out>.ckpt.json; re-running continues. Re
 import argparse
 import json
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -29,19 +33,27 @@ SINGLE_SYSTEM = ("You are a code security auditor. Decide whether the given file
 
 
 CKPT_PATH = None  # set by main(); checkpoint is flushed every 10 new replies so progress survives a crash
+RUN = ""          # run id prefix, so repeated runs of a variant do not reuse each other's cached replies
+COLLECT = None    # when a list: ask() records the request instead of calling the model (used to prefetch in parallel)
+_LOCK = threading.Lock()
 
 
 def ask(llm, key, ckpt, system, untrusted, instruction, retries=6):
+    key = RUN + key
     if key in ckpt:
         return ckpt[key]
+    if COLLECT is not None:
+        COLLECT.append((key, system, untrusted, instruction))
+        return "SAFE"
     for i in range(retries):
         try:
             reply = llm.complete(system, untrusted, instruction).strip().upper()
-            ckpt[key] = reply
-            if len(ckpt) % 10 == 0:
-                print(f"progress: {len(ckpt)} replies", flush=True)
-                if CKPT_PATH:
-                    CKPT_PATH.write_text(json.dumps(ckpt))
+            with _LOCK:
+                ckpt[key] = reply
+                if len(ckpt) % 10 == 0:
+                    print(f"progress: {len(ckpt)} replies", flush=True)
+                    if CKPT_PATH:
+                        CKPT_PATH.write_text(json.dumps(ckpt))
             return reply
         except Exception as e:  # 429 / transient: back off
             time.sleep(min(60, 5 * 2 ** i))
@@ -84,6 +96,19 @@ def run(bench: Path, claims: dict, variant: str, llm, ckpt: dict):
                 unparsed += 1
             f = r == "VULNERABLE"
             strict.append((cat, t["real"], f, name)); closed.append((cat, t["real"], f, name))
+        elif variant == "hybrid":
+            # pre-registered: candidate = static hit OR single-agent VULNERABLE; judged by the unchanged v2 Challenger;
+            # flagged only if VERIFIED. No tuning on results.
+            h = t["hits"][0] if t["hits"] else None
+            sr = ask(llm, f"single:{name}", ckpt, SINGLE_SYSTEM, code[:12000], f"Category: {CAT_NAMES[cat]}. Judge the file.")
+            if h is None and sr != "VULNERABLE":
+                strict.append((cat, t["real"], False, name)); closed.append((cat, t["real"], False, name)); continue
+            where = f"flagged by rule {h['rule']} at lines {h['line_start']}-{h['line_end']}" if h else "suspected by a prior audit"
+            r = ask(llm, f"hyb:{name}", ckpt, SYSTEM_V2, code[:12000], f"Finding: {CAT_NAMES[cat]} {where}. Verify it.")
+            v = parse_verdict_v2(r).value
+            if v == "UNVERIFIED":
+                unparsed += 1
+            strict.append((cat, t["real"], v == "VERIFIED", name)); closed.append((cat, t["real"], v != "REJECTED", name))
         elif variant == "trustforge2":
             h = t["hits"][0] if t["hits"] else None
             if h is None:
@@ -116,12 +141,32 @@ def run(bench: Path, claims: dict, variant: str, llm, ckpt: dict):
     return res
 
 
+def run_parallel(bench, claims, variant, llm, ckpt, workers=1):
+    """Prefetch all model calls this variant needs on a thread pool, then score from the cache."""
+    global COLLECT
+    if workers > 1:
+        COLLECT = []
+        try:
+            run(bench, claims, variant, llm, ckpt)
+            todo = list(COLLECT)
+        finally:
+            COLLECT = None
+        def one(t):
+            ask(llm, t[0][len(RUN):], ckpt, t[1], t[2], t[3])
+        with ThreadPoolExecutor(workers) as ex:
+            list(ex.map(one, todo))
+    return run(bench, claims, variant, llm, ckpt)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("bench", type=Path); ap.add_argument("claims", type=Path)
-    ap.add_argument("variant", choices=["single", "trustforge", "trustforge2", "both"]); ap.add_argument("out", type=Path)
+    ap.add_argument("variant", choices=["single", "trustforge", "trustforge2", "hybrid", "both"]); ap.add_argument("out", type=Path)
     ap.add_argument("--endpoint"); ap.add_argument("--deployment"); ap.add_argument("--fake", action="store_true")
+    ap.add_argument("--run-id", default=""); ap.add_argument("--workers", type=int, default=1)
     a = ap.parse_args()
+    global RUN
+    RUN = f"{a.run_id}:" if a.run_id else ""
     if a.fake:
         from trustforge.llm import FakeProvider
         llm = FakeProvider({"Judge": "VERIFIED"})
@@ -138,7 +183,7 @@ def main():
         CKPT_PATH = ck
         ckpt = json.loads(ck.read_text()) if ck.exists() else {}
         try:
-            res = run(a.bench, claims, v, llm, ckpt)
+            res = run_parallel(a.bench, claims, v, llm, ckpt, a.workers)
         finally:
             ck.write_text(json.dumps(ckpt))
         out.write_text(json.dumps(res, indent=2))

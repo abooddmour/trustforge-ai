@@ -50,3 +50,21 @@ def test_v2_parser_and_variant(tmp_path):
     r = E.run(tmp_path, claims, "trustforge2", FakeProvider({"Verify": "VERDICT: REJECTED"}), {})
     assert r["strict_verified_only"]["overall"]["tp"] == 0 and r["llm_calls"] == 2
     assert set(r["strict_verified_only"]["by_split"]) == {"tune", "eval"}
+
+
+def test_hybrid_and_parallel_prefetch(tmp_path):
+    claims = mk(tmp_path)
+    ck = {}
+    E.RUN = "r1:"
+    try:
+        llm = FakeProvider({"Judge": "VULNERABLE", "Verify": "VERDICT: VERIFIED"})
+        E.run_parallel(tmp_path, claims, "single", llm, ck, workers=3)
+        n = len(llm.calls)
+        r = E.run_parallel(tmp_path, claims, "hybrid", llm, ck, workers=3)
+        assert r["strict_verified_only"]["overall"]["tp"] == 2 and r["strict_verified_only"]["overall"]["fp"] == 1
+        assert len(llm.calls) == n + 3 and all(k.startswith("r1:") for k in ck)
+        before = len(llm.calls)
+        E.run_parallel(tmp_path, claims, "hybrid", llm, ck, workers=3)   # fully cached
+        assert len(llm.calls) == before
+    finally:
+        E.RUN = ""

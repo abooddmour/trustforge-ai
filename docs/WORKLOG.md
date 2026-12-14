@@ -36,3 +36,4 @@
 ## 2026-12-14 — Production Challenger aligned with the evaluated prompt
 - `challenge()` now uses the v2 data-flow prompt (SOURCE/SINK/FLOW/SANITIZED/VERDICT) with whole-file context (max 12000 chars) sent as untrusted data; unparseable or failed replies stay UNVERIFIED. The v1 prompt is kept only for the eval baseline.
 - Tests updated; 39 passed (with opa on PATH). No model calls made.
+- Eval harness: added `--run-id` (separate cached replies per repeat), `--workers` (thread-pool prefetch), a pre-registered `hybrid` variant (candidate = static hit OR single-agent VULNERABLE; judged by the unchanged v2 Challenger; flagged only if VERIFIED; no tuning on results) and `evals/run_batch.py` (single process, one sign-in, 3 repeats of single / trustforge2 / hybrid, mean/min/max summary). 40 tests pass; fake-provider dry run OK. No Azure calls yet. Owner approved the 3-repeat batch on 2026-12-14 (estimated ~1850 calls, ~USD 1 against USD 199.84 remaining credit).
