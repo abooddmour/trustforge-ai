@@ -1,0 +1,146 @@
+{
+  "variant": "trustforge2",
+  "benchmark_commit": "f1291485808b66e20ddb6b01b10dc71b3df8c8ba",
+  "llm_calls": 418,
+  "unparsed_replies": 1,
+  "strict_verified_only": {
+    "overall": {
+      "tp": 64,
+      "fp": 22,
+      "fn": 63,
+      "tn": 145,
+      "precision": 0.7441860465116279,
+      "recall": 0.5039370078740157
+    },
+    "per_category": {
+      "cmdi": {
+        "tp": 7,
+        "fp": 2,
+        "fn": 6,
+        "tn": 5,
+        "precision": 0.7777777777777778,
+        "recall": 0.5384615384615384
+      },
+      "codeinj": {
+        "tp": 19,
+        "fp": 16,
+        "fn": 1,
+        "tn": 17,
+        "precision": 0.5428571428571428,
+        "recall": 0.95
+      },
+      "deserialization": {
+        "tp": 13,
+        "fp": 4,
+        "fn": 5,
+        "tn": 32,
+        "precision": 0.7647058823529411,
+        "recall": 0.7222222222222222
+      },
+      "hash": {
+        "tp": 25,
+        "fp": 0,
+        "fn": 46,
+        "tn": 80,
+        "precision": 1.0,
+        "recall": 0.352112676056338
+      },
+      "sqli": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 5,
+        "tn": 11,
+        "precision": null,
+        "recall": 0.0
+      }
+    },
+    "by_split": {
+      "tune": {
+        "tp": 32,
+        "fp": 10,
+        "fn": 36,
+        "tn": 77,
+        "precision": 0.7619047619047619,
+        "recall": 0.47058823529411764
+      },
+      "eval": {
+        "tp": 32,
+        "fp": 12,
+        "fn": 27,
+        "tn": 68,
+        "precision": 0.7272727272727273,
+        "recall": 0.5423728813559322
+      }
+    }
+  },
+  "fail_closed_verified_or_unverified": {
+    "overall": {
+      "tp": 65,
+      "fp": 22,
+      "fn": 62,
+      "tn": 145,
+      "precision": 0.7471264367816092,
+      "recall": 0.5118110236220472
+    },
+    "per_category": {
+      "cmdi": {
+        "tp": 7,
+        "fp": 2,
+        "fn": 6,
+        "tn": 5,
+        "precision": 0.7777777777777778,
+        "recall": 0.5384615384615384
+      },
+      "codeinj": {
+        "tp": 20,
+        "fp": 16,
+        "fn": 0,
+        "tn": 17,
+        "precision": 0.5555555555555556,
+        "recall": 1.0
+      },
+      "deserialization": {
+        "tp": 13,
+        "fp": 4,
+        "fn": 5,
+        "tn": 32,
+        "precision": 0.7647058823529411,
+        "recall": 0.7222222222222222
+      },
+      "hash": {
+        "tp": 25,
+        "fp": 0,
+        "fn": 46,
+        "tn": 80,
+        "precision": 1.0,
+        "recall": 0.352112676056338
+      },
+      "sqli": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 5,
+        "tn": 11,
+        "precision": null,
+        "recall": 0.0
+      }
+    },
+    "by_split": {
+      "tune": {
+        "tp": 32,
+        "fp": 10,
+        "fn": 36,
+        "tn": 77,
+        "precision": 0.7619047619047619,
+        "recall": 0.47058823529411764
+      },
+      "eval": {
+        "tp": 33,
+        "fp": 12,
+        "fn": 26,
+        "tn": 68,
+        "precision": 0.7333333333333333,
+        "recall": 0.559322033898305
+      }
+    }
+  }
+}

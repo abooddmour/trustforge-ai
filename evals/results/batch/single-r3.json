@@ -1,0 +1,74 @@
+{
+  "variant": "single",
+  "benchmark_commit": "f1291485808b66e20ddb6b01b10dc71b3df8c8ba",
+  "llm_calls": 1507,
+  "unparsed_replies": 0,
+  "overall": {
+    "tp": 126,
+    "fp": 52,
+    "fn": 1,
+    "tn": 115,
+    "precision": 0.7078651685393258,
+    "recall": 0.9921259842519685
+  },
+  "per_category": {
+    "cmdi": {
+      "tp": 12,
+      "fp": 1,
+      "fn": 1,
+      "tn": 6,
+      "precision": 0.9230769230769231,
+      "recall": 0.9230769230769231
+    },
+    "codeinj": {
+      "tp": 20,
+      "fp": 30,
+      "fn": 0,
+      "tn": 3,
+      "precision": 0.4,
+      "recall": 1.0
+    },
+    "deserialization": {
+      "tp": 18,
+      "fp": 15,
+      "fn": 0,
+      "tn": 21,
+      "precision": 0.5454545454545454,
+      "recall": 1.0
+    },
+    "hash": {
+      "tp": 71,
+      "fp": 6,
+      "fn": 0,
+      "tn": 74,
+      "precision": 0.922077922077922,
+      "recall": 1.0
+    },
+    "sqli": {
+      "tp": 5,
+      "fp": 0,
+      "fn": 0,
+      "tn": 11,
+      "precision": 1.0,
+      "recall": 1.0
+    }
+  },
+  "by_split": {
+    "tune": {
+      "tp": 68,
+      "fp": 24,
+      "fn": 0,
+      "tn": 63,
+      "precision": 0.7391304347826086,
+      "recall": 1.0
+    },
+    "eval": {
+      "tp": 58,
+      "fp": 28,
+      "fn": 1,
+      "tn": 52,
+      "precision": 0.6744186046511628,
+      "recall": 0.9830508474576272
+    }
+  }
+}
