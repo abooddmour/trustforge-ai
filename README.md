@@ -10,6 +10,10 @@ PR diff -> Orchestrator (deterministic)
             -> Policy Gate (Python == Rego) -> PASS | REVIEW | BLOCK -> PR comment -> human merges
 ```
 
+![demo](docs/demo.gif)
+
+The GIF is a rendering of two real offline runs (a vulnerable file gives REVIEW because no model verifies it; a clean file gives PASS). Output is condensed from the CLI's JSON.
+
 ## Status (honest)
 | Part | State |
 |---|---|
