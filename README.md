@@ -1,6 +1,7 @@
 # TrustForge AI
 
 [![CI](https://github.com/abooddmour/trustforge-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/abooddmour/trustforge-ai/actions/workflows/ci.yml)
+![license](https://img.shields.io/badge/license-MIT-green)
 ![python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![gate](https://img.shields.io/badge/gate-fail--closed-success)
 
@@ -97,6 +98,10 @@ A [GitHub workflow](.github/workflows/trustforge.yml) runs the offline pipeline 
 ## Next
 
 Use the model as an additional finder (to recover recall) while keeping the Challenger and the gate; repeat runs for variance; more categories and models; Foundry portal tracing; a model-backed workflow.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The OWASP Benchmark for Python is GPL-3.0 and is not part of this repository.
 
 ## Acknowledgements
 

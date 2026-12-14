@@ -3,6 +3,7 @@ name = "trustforge-ai"
 version = "0.1.0"
 description = "Evidence-bound multi-agent gate for AI-generated pull requests"
 requires-python = ">=3.10"
+license = { text = "MIT" }
 dependencies = []
 
 [project.optional-dependencies]
