@@ -27,6 +27,9 @@ SINGLE_SYSTEM = ("You are a code security auditor. Decide whether the given file
                  "Reply with exactly one word: VULNERABLE or SAFE.")
 
 
+CKPT_PATH = None  # set by main(); checkpoint is flushed every 10 new replies so progress survives a crash
+
+
 def ask(llm, key, ckpt, system, untrusted, instruction, retries=6):
     if key in ckpt:
         return ckpt[key]
@@ -34,6 +37,10 @@ def ask(llm, key, ckpt, system, untrusted, instruction, retries=6):
         try:
             reply = llm.complete(system, untrusted, instruction).strip().upper()
             ckpt[key] = reply
+            if len(ckpt) % 10 == 0:
+                print(f"progress: {len(ckpt)} replies", flush=True)
+                if CKPT_PATH:
+                    CKPT_PATH.write_text(json.dumps(ckpt))
             return reply
         except Exception as e:  # 429 / transient: back off
             time.sleep(min(60, 5 * 2 ** i))
@@ -107,6 +114,8 @@ def main():
     for v in (["single", "trustforge"] if a.variant == "both" else [a.variant]):
         out = a.out.with_name(f"{a.out.stem}-{v}.json") if a.variant == "both" else a.out
         ck = out.with_suffix(".ckpt.json")
+        global CKPT_PATH
+        CKPT_PATH = ck
         ckpt = json.loads(ck.read_text()) if ck.exists() else {}
         try:
             res = run(a.bench, claims, v, llm, ckpt)
