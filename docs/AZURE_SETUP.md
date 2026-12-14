@@ -26,8 +26,8 @@ echo "ENDPOINT:" && az cognitiveservices account project show --name $RES --reso
 ```
 Creates exactly: resource group `trustforge-rg`, one AIServices (S0) Foundry resource, one project, one deployment `gpt-41-mini`. Never use a *Provisioned* SKU.
 
-## Step 3: budget alert (portal, manual)
-Portal -> Cost Management -> Budgets -> Add: scope the subscription, amount $20, alert at 80% to your email. (The CLI budget command has no alert recipients, so this is done by hand. Not verified that budgets are offered on trial subscriptions; if not, check Cost analysis manually.)
+## Step 3: budget alert (done 2026-12-14)
+Created by the owner in Cloud Shell through the Consumption Budgets REST API (`az rest`, api-version 2023-05-01): budget `trustforge-20usd`, $20 monthly, email notification at 80% actual spend, period 2026-12-01 to 2027-01-31. (Notification address is not stored in this repo.)
 
 ## Step 4: clean up at the end
 `az group delete --name trustforge-rg --yes --no-wait`
