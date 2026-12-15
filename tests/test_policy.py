@@ -29,11 +29,15 @@ def test_unverified_never_passes():
 def test_rejected_ignored():
     assert decide(SHA, [claim(st=S.REJECTED)]).decision is D.PASS
 
-def test_no_evidence_cannot_block_or_review():
-    assert decide(SHA, [claim(with_ev=False)]).decision is D.PASS
+def test_no_evidence_forces_review_never_pass_or_block():
+    assert decide(SHA, [claim(with_ev=False)]).decision is D.REVIEW
+    assert decide(SHA, [claim(with_ev=False, st=S.UNVERIFIED)]).decision is D.REVIEW
 
-def test_stale_sha_evidence_ignored():
-    assert decide(SHA, [claim(sha="b" * 40)]).decision is D.PASS
+def test_rejected_without_evidence_is_ignored():
+    assert decide(SHA, [claim(with_ev=False, st=S.REJECTED)]).decision is D.PASS
+
+def test_stale_sha_evidence_cannot_block_but_forces_review():
+    assert decide(SHA, [claim(sha="b" * 40)]).decision is D.REVIEW
 
 def test_agent_failure_fails_closed():
     assert decide(SHA, [], agents_ok=False).decision is D.BLOCK

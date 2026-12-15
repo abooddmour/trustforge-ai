@@ -85,6 +85,18 @@ def score(rows):
     return {"overall": m(c), "per_category": {k: m(v) for k, v in sorted(per.items())}}
 
 
+class CachedLLM:
+    """Routes the production code's llm.complete() through ask(), so replies are cached, resumable and prefetchable."""
+
+    def __init__(self, llm, ckpt):
+        self.llm, self.ckpt = llm, ckpt
+
+    def complete(self, system, untrusted, instruction):
+        key = "p:" + hashlib.sha256("\x00".join((system, untrusted, instruction)).encode()).hexdigest()[:24]
+        r = ask(self.llm, key, self.ckpt, system, untrusted, instruction)
+        return "VERDICT: SAFE" if COLLECT is not None and r == "SAFE" else r
+
+
 def run(bench: Path, claims: dict, variant: str, llm, ckpt: dict):
     strict, closed, unparsed = [], [], 0
     for name, t in claims["tests"].items():
@@ -109,6 +121,26 @@ def run(bench: Path, claims: dict, variant: str, llm, ckpt: dict):
             if v == "UNVERIFIED":
                 unparsed += 1
             strict.append((cat, t["real"], v == "VERIFIED", name)); closed.append((cat, t["real"], v != "REJECTED", name))
+        elif variant == "pipeline":
+            # the PRODUCTION code path: scanner claim (or model finder candidate) -> challenge() -> flagged if VERIFIED
+            from trustforge.challenger import challenge
+            from trustforge.finder import find_candidates
+            from trustforge.models import ChallengeStatus, Claim, Evidence, Severity
+            sha = "a" * 40
+            rel = f"testcode/{name}.py"
+            h = t["hits"][0] if t["hits"] else None
+            if h is not None:
+                seg = "\n".join(code.splitlines()[h["line_start"] - 1:h["line_end"]])
+                cl = [Claim(f"semgrep:{name}", "security", CAT_NAMES[cat], h["cwe"], Severity.HIGH,
+                            (Evidence(sha, "semgrep", rel, h["line_start"], h["line_end"], seg),))]
+            else:
+                cl = find_candidates(bench, [rel], sha, CachedLLM(llm, ckpt))
+            out = challenge(cl, bench, CachedLLM(llm, ckpt))
+            v = [c.status for c in out]
+            if any(c is ChallengeStatus.UNVERIFIED for c in v):
+                unparsed += 1
+            strict.append((cat, t["real"], ChallengeStatus.VERIFIED in v, name))
+            closed.append((cat, t["real"], any(c is not ChallengeStatus.REJECTED for c in v), name))
         elif variant == "trustforge2":
             h = t["hits"][0] if t["hits"] else None
             if h is None:
@@ -145,23 +177,26 @@ def run_parallel(bench, claims, variant, llm, ckpt, workers=1):
     """Prefetch all model calls this variant needs on a thread pool, then score from the cache."""
     global COLLECT
     if workers > 1:
-        COLLECT = []
-        try:
-            run(bench, claims, variant, llm, ckpt)
-            todo = list(COLLECT)
-        finally:
-            COLLECT = None
-        def one(t):
-            ask(llm, t[0][len(RUN):], ckpt, t[1], t[2], t[3])
-        with ThreadPoolExecutor(workers) as ex:
-            list(ex.map(one, todo))
+        for _ in range(4):  # later stages (e.g. challenger calls on finder candidates) only appear once earlier replies exist
+            COLLECT = []
+            try:
+                run(bench, claims, variant, llm, ckpt)
+                todo = list({t[0]: t for t in COLLECT}.values())
+            finally:
+                COLLECT = None
+            if not todo:
+                break
+            def one(t):
+                ask(llm, t[0][len(RUN):], ckpt, t[1], t[2], t[3])
+            with ThreadPoolExecutor(workers) as ex:
+                list(ex.map(one, todo))
     return run(bench, claims, variant, llm, ckpt)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("bench", type=Path); ap.add_argument("claims", type=Path)
-    ap.add_argument("variant", choices=["single", "trustforge", "trustforge2", "hybrid", "both"]); ap.add_argument("out", type=Path)
+    ap.add_argument("variant", choices=["single", "trustforge", "trustforge2", "hybrid", "pipeline", "both"]); ap.add_argument("out", type=Path)
     ap.add_argument("--endpoint"); ap.add_argument("--deployment"); ap.add_argument("--fake", action="store_true")
     ap.add_argument("--run-id", default=""); ap.add_argument("--workers", type=int, default=1)
     a = ap.parse_args()
@@ -172,9 +207,12 @@ def main():
         llm = FakeProvider({"Judge": "VERIFIED"})
     else:
         import os
-        from azure.identity import DeviceCodeCredential
-        from trustforge.foundry import FoundryProvider
-        llm = FoundryProvider(a.endpoint, a.deployment, credential=DeviceCodeCredential(tenant_id=os.environ.get("TF_TENANT") or None))
+        from trustforge.providers import make_provider
+        cred = None
+        if (os.environ.get("TF_PROVIDER") or "foundry") == "foundry":
+            from azure.identity import DeviceCodeCredential
+            cred = DeviceCodeCredential(tenant_id=os.environ.get("TF_TENANT") or None)
+        llm = make_provider({**os.environ, **({"TF_ENDPOINT": a.endpoint} if a.endpoint else {}), **({"TF_MODEL": a.deployment} if a.deployment else {})}, credential=cred)
     claims = json.loads(a.claims.read_text())
     for v in (["single", "trustforge"] if a.variant == "both" else [a.variant]):
         out = a.out.with_name(f"{a.out.stem}-{v}.json") if a.variant == "both" else a.out

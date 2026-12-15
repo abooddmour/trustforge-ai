@@ -1,6 +1,7 @@
 """Single-process batch: repeat the variants N times so only one sign-in is needed.
 
-Order per repeat: single, trustforge2, hybrid (hybrid reuses that repeat's single replies).
+Order per repeat: single, trustforge2, hybrid, pipeline (the production code path: scanner claims + model finder + challenge()).
+Provider comes from TF_PROVIDER / TF_MODEL / TF_ENDPOINT / TF_API_KEY (default foundry; --endpoint/--deployment override).
 Writes evals/results/batch/<variant>-r<k>.json and summary.json (mean/min/max per variant).
 Usage: python evals/run_batch.py <bench> <static-claims.json> --endpoint E --deployment D [--repeats 3] [--workers 4]
 Resumable: checkpoint evals/results/batch/batch.ckpt.json (gitignored).
@@ -15,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import owasp_llm as E  # noqa: E402
 
-VARIANTS = ["single", "trustforge2", "hybrid"]
+VARIANTS = ["single", "trustforge2", "hybrid", "pipeline"]
 
 
 def pick(res, split=None):
@@ -42,16 +43,19 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("bench", type=Path); ap.add_argument("claims", type=Path)
     ap.add_argument("--endpoint"); ap.add_argument("--deployment"); ap.add_argument("--fake", action="store_true")
-    ap.add_argument("--repeats", type=int, default=3); ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--variants", default=",".join(VARIANTS)); ap.add_argument("--repeats", type=int, default=3); ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--outdir", type=Path, default=Path(__file__).parent / "results" / "batch")
     a = ap.parse_args()
     if a.fake:
         from trustforge.llm import FakeProvider
         llm = FakeProvider({"Judge": "VULNERABLE", "Verify": "VERDICT: VERIFIED"})
     else:
-        from azure.identity import DeviceCodeCredential
-        from trustforge.foundry import FoundryProvider
-        llm = FoundryProvider(a.endpoint, a.deployment, credential=DeviceCodeCredential(tenant_id=os.environ.get("TF_TENANT") or None))
+        from trustforge.providers import make_provider
+        cred = None
+        if (os.environ.get("TF_PROVIDER") or "foundry") == "foundry":
+            from azure.identity import DeviceCodeCredential
+            cred = DeviceCodeCredential(tenant_id=os.environ.get("TF_TENANT") or None)
+        llm = make_provider({**os.environ, **({"TF_ENDPOINT": a.endpoint} if a.endpoint else {}), **({"TF_MODEL": a.deployment} if a.deployment else {})}, credential=cred)
     a.outdir.mkdir(parents=True, exist_ok=True)
     claims = json.loads(a.claims.read_text())
     ck = a.outdir / "batch.ckpt.json"
@@ -61,7 +65,7 @@ def main():
     try:
         for k in range(1, a.repeats + 1):
             E.RUN = f"r{k}:"
-            for v in VARIANTS:
+            for v in a.variants.split(","):
                 res = E.run_parallel(a.bench, claims, v, llm, ckpt, a.workers)
                 (a.outdir / f"{v}-r{k}.json").write_text(json.dumps(res, indent=2))
                 results[v].append(res)

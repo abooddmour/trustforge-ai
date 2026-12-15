@@ -6,6 +6,18 @@ checked 2026-12-13). NOT yet run against a live Foundry project; only the call s
 from __future__ import annotations
 
 import hashlib
+import threading
+
+
+class _LockedCredential:
+    """Serialises token requests so parallel workers share ONE sign-in instead of each asking for a device code."""
+
+    def __init__(self, inner):
+        self._inner, self._lock = inner, threading.Lock()
+
+    def get_token(self, *scopes, **kw):
+        with self._lock:
+            return self._inner.get_token(*scopes, **kw)
 
 
 class FoundryProvider:
@@ -13,16 +25,18 @@ class FoundryProvider:
         if project is None:  # lazy import so the offline core needs no Azure packages
             from azure.ai.projects import AIProjectClient
             from azure.identity import DefaultAzureCredential
-            project = AIProjectClient(endpoint=endpoint, credential=credential or DefaultAzureCredential())
+            project = AIProjectClient(endpoint=endpoint, credential=_LockedCredential(credential or DefaultAzureCredential()))
         self.project, self.model, self.prefix = project, model, name_prefix
         self._agents: dict[str, str] = {}
+        self._lock = threading.Lock()
 
     def _agent(self, system: str) -> str:
         name = f"{self.prefix}-{hashlib.sha256(system.encode()).hexdigest()[:10]}"
-        if system not in self._agents:
-            from azure.ai.projects.models import PromptAgentDefinition  # needs the `foundry` extra
-            self.project.agents.create_version(agent_name=name, definition=PromptAgentDefinition(model=self.model, instructions=system))
-            self._agents[system] = name
+        with self._lock:
+            if system not in self._agents:
+                from azure.ai.projects.models import PromptAgentDefinition  # needs the `foundry` extra
+                self.project.agents.create_version(agent_name=name, definition=PromptAgentDefinition(model=self.model, instructions=system))
+                self._agents[system] = name
         return name
 
     def complete(self, system: str, untrusted: str, instruction: str) -> str:

@@ -48,8 +48,11 @@ def _context(root: Path, e, limit: int = 12000) -> str:
 def challenge(claims: list[Claim], root: Path, llm: LLMProvider, changed: dict[str, set[int]] | None = None) -> list[Claim]:
     out: list[Claim] = []
     for c in claims:
-        if not c.evidence or not _evidence_exists(root, c, changed):
-            out.append(replace(c, status=S.REJECTED))
+        if not c.evidence:
+            out.append(replace(c, status=S.UNVERIFIED))  # nothing to check: stays unknown, the gate answers REVIEW
+            continue
+        if not _evidence_exists(root, c, changed):
+            out.append(replace(c, status=S.REJECTED))  # evidence points at something that is not there
             continue
         if all(e.kind == "command" for e in c.evidence):
             out.append(replace(c, status=S.VERIFIED))  # reproducible command result, no model opinion needed

@@ -16,9 +16,9 @@ bound(c) if {
 	}
 }
 
+# every non-rejected claim keeps the gate off PASS, bound or not
 live contains c if {
 	some c in input.claims
-	bound(c)
 	c.status != "REJECTED"
 }
 
@@ -29,6 +29,7 @@ healthy if {
 
 block if {
 	some c in live
+	bound(c)
 	c.status == "VERIFIED"
 	c.severity in high
 }

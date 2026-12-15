@@ -1,8 +1,9 @@
 """Deterministic, fail-closed Policy Gate. No model is involved here.
 
 Rules (first match wins, evaluated per claim then aggregated):
-- Claim without evidence bound to the PR head SHA -> ignored, but noted (cannot influence PASS).
 - REJECTED claims are ignored.
+- A claim without evidence bound to the PR head SHA can never BLOCK, but it is not ignored: it forces REVIEW
+  (an agent asserted something it cannot back, so a human looks).
 - VERIFIED high/critical -> BLOCK.
 - VERIFIED low/medium -> REVIEW.
 - UNVERIFIED (any severity): high/critical -> REVIEW, low/medium -> REVIEW as well (fail closed: unknown is never PASS).
@@ -27,11 +28,13 @@ def decide(head_sha: str, claims: list[Claim], agents_ok: bool = True) -> Verdic
     decision = Decision.PASS
     reasons: list[str] = []
     for c in claims:
-        if not _bound(c, head_sha):
-            reasons.append(f"{c.id}: ignored, evidence not bound to {head_sha[:7]}")
-            continue
         if c.status is ChallengeStatus.REJECTED:
             reasons.append(f"{c.id}: rejected by challenger")
+            continue
+        if not _bound(c, head_sha):
+            if decision is not Decision.BLOCK:
+                decision = Decision.REVIEW
+            reasons.append(f"{c.id}: evidence missing or not bound to {head_sha[:7]}, needs human review")
             continue
         if c.status is ChallengeStatus.VERIFIED and c.severity in _HIGH:
             decision = Decision.BLOCK

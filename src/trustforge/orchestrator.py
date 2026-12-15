@@ -12,7 +12,7 @@ from .scanner import run_semgrep
 from .trace import Tracer
 
 
-def review(root: Path, head_sha: str, diff: str | None, rules: Path, llm: LLMProvider, run_project_tests: bool = False, tracer: Tracer | None = None) -> tuple[Verdict, list[Claim]]:
+def review(root: Path, head_sha: str, diff: str | None, rules: Path, llm: LLMProvider, run_project_tests: bool = False, tracer: Tracer | None = None, find: bool = False) -> tuple[Verdict, list[Claim]]:
     tr = tracer or Tracer(None, head_sha)
     changed = changed_lines(diff) if diff is not None else None
     try:
@@ -24,6 +24,15 @@ def review(root: Path, head_sha: str, diff: str | None, rules: Path, llm: LLMPro
             v = policy.decide(head_sha, [], agents_ok=False)
             a["decision"] = v.decision.value
         return v, []
+    if find:  # model-proposed candidates in files the scanner did not flag; evidence from the file, severity capped
+        from .finder import find_candidates
+        flagged = {c.evidence[0].file for c in claims if c.evidence}
+        pool = sorted(changed) if changed is not None else sorted(str(p.relative_to(root)) for p in root.rglob("*.py"))
+        files = [f for f in pool if f.endswith(".py") and f not in flagged]
+        with tr.span("find", tool="llm-finder") as a:
+            extra = find_candidates(root, files, head_sha, llm)
+            a["files"] = len(files); a["claims"] = len(extra)
+        claims = claims + extra
     if run_project_tests:
         from .sandbox import run_tests
         with tr.span("tests", tool="pytest") as a:

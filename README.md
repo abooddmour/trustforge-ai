@@ -79,11 +79,32 @@ python evals/owasp_llm.py <path-to-BenchmarkPython> evals/results/static-claims.
     --endpoint <foundry-project-endpoint> --deployment <deployment-name>
 ```
 
+## Model providers (no Azure lock-in)
+
+The core never talks to a vendor directly; it uses a small `LLMProvider` interface. The provider is chosen by environment variables, and no key is ever stored in the repo:
+
+| `TF_PROVIDER` | What it uses | Needs |
+|---|---|---|
+| `foundry` (default) | Microsoft Foundry (`pip install -e ".[foundry]"`) | `TF_ENDPOINT`, `TF_MODEL`, Azure sign-in (`TF_TENANT` for device-code login) |
+| `openai` | OpenAI API | `TF_MODEL`, `TF_API_KEY` |
+| `gemini` | Gemini through its OpenAI-compatible endpoint | `TF_MODEL`, `TF_API_KEY` |
+| `ollama` | Local models, no key, nothing leaves your machine | `TF_MODEL` (and Ollama running on `localhost:11434`) |
+| `compat` | Any OpenAI-compatible server (vLLM, LM Studio, OpenRouter, Azure OpenAI v1, ...) | `TF_ENDPOINT` (base URL), `TF_MODEL`, optional `TF_API_KEY` |
+
+```bash
+export TF_PROVIDER=ollama TF_MODEL=llama3.1
+python -m trustforge.cli . --sha $(git rev-parse HEAD) --provider ollama --find
+```
+
+`--find` lets the model propose candidates in files the scanner did not flag. A model-found candidate gets evidence taken from the file itself at the line the model names, bound to the commit SHA, and is capped at medium severity: a model alone can send a PR to REVIEW but can never BLOCK it. If the model gives no usable line, fails, or answers garbage, the claim carries no evidence and the gate answers REVIEW, never PASS. Claims without evidence bound to the head SHA force REVIEW too.
+
+The OpenAI-compatible client is unit-tested against a local stub server only; it has not been run against the real OpenAI, Gemini or Ollama services. The eval results below were produced with gpt-4.1-mini on Foundry.
+
 ## Quick start (offline, no Azure needed)
 
 ```bash
 pip install -e ".[dev]"
-pytest                                   # 40 tests (Rego parity tests need `opa` on PATH)
+pytest                                   # 47 tests (Rego parity tests need `opa` on PATH)
 python -m trustforge.cli samples --sha $(printf 'a%.0s' {1..40}) --offline --trace trace.jsonl
 ```
 Offline mode uses a deterministic fake model that never verifies anything, so vulnerable code yields REVIEW and never PASS. `--trace` writes one JSON line per stage (scan, challenge, gate) with the commit SHA.

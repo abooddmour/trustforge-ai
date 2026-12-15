@@ -68,3 +68,16 @@ def test_hybrid_and_parallel_prefetch(tmp_path):
         assert len(llm.calls) == before
     finally:
         E.RUN = ""
+
+
+def test_pipeline_variant_uses_production_path(tmp_path):
+    claims = mk(tmp_path)
+    (tmp_path / "testcode" / "T3.py").write_text("a = 1\nos.system(x)\n")
+    llm = FakeProvider({"Audit": "VERDICT: VULNERABLE\nLINE: 2\nCWE: CWE-78", "Verify": "VERDICT: VERIFIED"})
+    E.RUN = "r1:"
+    try:
+        r = E.run_parallel(tmp_path, claims, "pipeline", llm, {}, workers=3)
+    finally:
+        E.RUN = ""
+    o = r["strict_verified_only"]["overall"]
+    assert o["tp"] == 2 and o["fp"] == 1   # T1, T3(finder) true; T2 (hit, fake says VERIFIED) false
