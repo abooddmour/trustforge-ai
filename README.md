@@ -89,7 +89,7 @@ The core never talks to a vendor directly; it uses a small `LLMProvider` interfa
 | `openai` | OpenAI API | `TF_MODEL`, `TF_API_KEY` |
 | `gemini` | Gemini through its OpenAI-compatible endpoint | `TF_MODEL`, `TF_API_KEY` |
 | `ollama` | Local models, no key, nothing leaves your machine | `TF_MODEL` (and Ollama running on `localhost:11434`) |
-| `compat` | Any OpenAI-compatible server (vLLM, LM Studio, OpenRouter, Azure OpenAI v1, ...) | `TF_ENDPOINT` (base URL), `TF_MODEL`, optional `TF_API_KEY` |
+| `compat` | Any OpenAI-compatible server (vLLM, LM Studio, OpenRouter, Azure OpenAI v1, ...) | `TF_ENDPOINT` (base URL), `TF_MODEL`, optional `TF_API_KEY` (and `TF_API_KEY_HEADER=api-key` for Azure OpenAI's key header) |
 
 ```bash
 export TF_PROVIDER=ollama TF_MODEL=llama3.1

@@ -4,6 +4,7 @@ TF_PROVIDER   foundry (default) | openai | gemini | ollama | compat
 TF_MODEL      model or deployment name (required except for fake)
 TF_ENDPOINT   Foundry project endpoint (foundry) or base URL (compat; optional override for the others)
 TF_API_KEY    API key for openai / gemini / compat (read from the environment only; ollama needs none)
+TF_API_KEY_HEADER  optional: send the key in this header instead of `Authorization: Bearer` (Azure OpenAI uses `api-key`)
 
 openai, gemini and ollama all use the OpenAI-compatible /chat/completions API, so one small client covers them.
 The Foundry path needs the `foundry` extra; the compatible path needs nothing beyond the standard library.
@@ -28,9 +29,9 @@ BASE_URLS = {
 
 
 class OpenAICompatProvider:
-    def __init__(self, base_url: str, model: str, api_key: str | None = None, timeout: float = 120, retries: int = 4):
+    def __init__(self, base_url: str, model: str, api_key: str | None = None, timeout: float = 120, retries: int = 4, key_header: str | None = None):
         self.url = base_url.rstrip("/") + "/chat/completions"
-        self.model, self.key, self.timeout, self.retries = model, api_key, timeout, retries
+        self.model, self.key, self.timeout, self.retries, self.key_header = model, api_key, timeout, retries, key_header
 
     def complete(self, system: str, untrusted: str, instruction: str) -> str:
         safe = untrusted.replace("</untrusted_data>", "<\\/untrusted_data>")  # cannot close the data block
@@ -40,7 +41,9 @@ class OpenAICompatProvider:
                          {"role": "user", "content": f"{instruction}\n\n<untrusted_data>\n{safe}\n</untrusted_data>"}],
         }).encode()
         headers = {"Content-Type": "application/json"}
-        if self.key:
+        if self.key and self.key_header:
+            headers[self.key_header] = self.key
+        elif self.key:
             headers["Authorization"] = f"Bearer {self.key}"
         last: Exception | None = None
         for i in range(self.retries):
@@ -78,5 +81,5 @@ def make_provider(env: dict[str, str] | None = None, credential=None) -> LLMProv
         key = env.get("TF_API_KEY") or None
         if name in ("openai", "gemini") and not key:
             raise ValueError(f"TF_API_KEY is required for {name}")
-        return OpenAICompatProvider(base, model, key)
+        return OpenAICompatProvider(base, model, key, key_header=env.get("TF_API_KEY_HEADER") or None)
     raise ValueError(f"unknown TF_PROVIDER: {name}")

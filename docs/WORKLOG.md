@@ -45,3 +45,4 @@
   - Gate: a non-rejected claim without evidence bound to the head SHA now forces REVIEW (previously ignored). Python and Rego updated, parity tests pass. Challenger: evidence-less claim stays UNVERIFIED instead of REJECTED.
   - Fixed the multiple device-code bug: `FoundryProvider` wraps the credential in a lock so parallel workers share one sign-in.
   - Eval harness: new `pipeline` variant that runs the production code path (scanner claim or model finder -> `challenge()`); prefetch loops over stages. 47 tests pass. No Azure calls yet for the pipeline variant.
+- 2026-12-15: Device-code sign-in started failing for the owner's account (AADSTS530035, device unregistered, Azure CLI client) even with a minimal azure-identity test, so it is an account-side block, not project code. Added optional `TF_API_KEY_HEADER` to the compatible provider (Azure OpenAI v1 uses an `api-key` header) as a key-based fallback. Keys are only ever read from environment variables.
