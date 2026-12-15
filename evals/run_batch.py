@@ -43,14 +43,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("bench", type=Path); ap.add_argument("claims", type=Path)
     ap.add_argument("--endpoint"); ap.add_argument("--deployment"); ap.add_argument("--fake", action="store_true")
-    ap.add_argument("--variants", default=",".join(VARIANTS)); ap.add_argument("--repeats", type=int, default=3); ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--variants", default=",".join(VARIANTS)); ap.add_argument("--env-file", type=Path, help="KEY=VALUE file with TF_* settings (keep outside the repo)")
+    ap.add_argument("--repeats", type=int, default=3); ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--outdir", type=Path, default=Path(__file__).parent / "results" / "batch")
     a = ap.parse_args()
     if a.fake:
         from trustforge.llm import FakeProvider
         llm = FakeProvider({"Judge": "VULNERABLE", "Verify": "VERDICT: VERIFIED"})
     else:
-        from trustforge.providers import make_provider
+        from trustforge.providers import load_env_file, make_provider
+        if a.env_file:
+            os.environ.update(load_env_file(a.env_file))
         cred = None
         if (os.environ.get("TF_PROVIDER") or "foundry") == "foundry":
             from azure.identity import DeviceCodeCredential

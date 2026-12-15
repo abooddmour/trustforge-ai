@@ -240,3 +240,9 @@ def test_provider_config_errors_and_no_secret_in_error():
     assert "SECRETKEY" not in str(e.value)
 
 
+
+
+def test_env_file_loader(tmp_path):
+    from trustforge.providers import load_env_file
+    f = tmp_path / "tf.env"; f.write_text('# c\nTF_PROVIDER=compat\nTF_API_KEY="abc=="\n\n')
+    assert load_env_file(f) == {"TF_PROVIDER": "compat", "TF_API_KEY": "abc=="}

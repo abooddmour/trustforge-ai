@@ -83,3 +83,14 @@ def make_provider(env: dict[str, str] | None = None, credential=None) -> LLMProv
             raise ValueError(f"TF_API_KEY is required for {name}")
         return OpenAICompatProvider(base, model, key, key_header=env.get("TF_API_KEY_HEADER") or None)
     raise ValueError(f"unknown TF_PROVIDER: {name}")
+
+
+def load_env_file(path) -> dict[str, str]:
+    """KEY=VALUE lines (blank lines and # comments skipped). Keep this file OUTSIDE the repo; values are never printed."""
+    out: dict[str, str] = {}
+    for line in open(path, encoding="utf-8").read().splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            out[k.strip()] = v.strip().strip('"').strip("'")
+    return out
