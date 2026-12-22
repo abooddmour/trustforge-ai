@@ -10,7 +10,7 @@ First public release.
 - Deterministic orchestrator, Semgrep Security Reviewer, sandboxed Engineering and Test agent.
 - Challenger with evidence checks and a data-flow (source, sink, flow) prompt.
 - Fail-closed Policy Gate in Python and in Rego, with a parity test.
-- PR comment renderer and a `pull_request` GitHub workflow.
+- PR comment renderer and a reusable GitHub Action (`uses: abooddmour/trustforge-ai`), which this repository also runs on itself.
 - Pluggable model providers: Microsoft Foundry, OpenAI, Gemini, Ollama and any OpenAI-compatible server.
 - Optional model finder (`--find`) with severity capped at medium.
 - OWASP Benchmark for Python harness and results (static, single agent, TrustForge v1 and v2, hybrid; 3 runs).

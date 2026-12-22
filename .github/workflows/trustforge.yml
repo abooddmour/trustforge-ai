@@ -1,8 +1,10 @@
-# Runs TrustForge on pull requests. Uses `pull_request` (NOT pull_request_target) so untrusted
-# fork code never runs with write secrets. PR content is analysed as data only.
+# Runs the TrustForge gate (this repository's own action) on every pull request and on pushes to main.
+# Uses `pull_request`, never `pull_request_target`, so code from forks never runs with write secrets.
 name: trustforge
 on:
   pull_request:
+  push:
+    branches: [main]
 permissions:
   contents: read
   pull-requests: write
@@ -14,29 +16,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-      - run: pip install --require-hashes -r requirements/ci.txt
-      - run: pip install --no-deps -e .
-      - name: Build PR diff
+      - id: trustforge
+        uses: ./
+      - run: echo "TrustForge verdict $DECISION"
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: git diff "$BASE_SHA" "$HEAD_SHA" > pr.diff
-      - name: Run TrustForge
-        id: tf
-        env:
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set +e
-          python -m trustforge.cli . --sha "$HEAD_SHA" --diff pr.diff --markdown comment.md > verdict.json
-          echo "code=$?" >> "$GITHUB_OUTPUT"
-      - name: Post comment
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: python scripts/post_comment.py comment.md
-      - name: Enforce verdict
-        if: steps.tf.outputs.code == '2'
-        run: echo "TrustForge BLOCK" && exit 1
+          DECISION: ${{ steps.trustforge.outputs.decision }}

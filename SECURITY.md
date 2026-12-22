@@ -4,7 +4,7 @@ TrustForge AI is a security tool, so reports about its own weaknesses are especi
 
 ## Reporting a vulnerability
 
-Please report vulnerabilities privately through GitHub: open [this repository's security advisories](https://github.com/abooddmour/trustforge-ai/security/advisories/new) and choose **Report a vulnerability**. Do not open a public issue for a security problem. GitHub's guide to [privately reporting a vulnerability](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability) explains the steps.
+Please report vulnerabilities privately through GitHub: open [this repository's security advisories](https://github.com/abooddmour/trustforge-ai/security/advisories/new) and choose **Report a vulnerability**. Do not open a public issue for a security problem. GitHub's guide to [privately reporting a vulnerability](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/report-privately) explains the steps.
 
 Useful details:
 

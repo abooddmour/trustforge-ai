@@ -1,0 +1,74 @@
+name: TrustForge AI gate
+description: Evidence-bound, fail-closed gate for AI-generated pull requests. Posts PASS, REVIEW or BLOCK with commit-bound evidence.
+author: Abdel Rahman Wasfi Fawwaz Aldhmour
+branding:
+  icon: shield
+  color: green
+inputs:
+  head-sha:
+    description: Commit to review (defaults to the pull request head, or the pushed commit)
+    required: false
+    default: ""
+  base-sha:
+    description: Commit to diff against (defaults to the pull request base, or the previous commit)
+    required: false
+    default: ""
+  comment:
+    description: Post or update the verdict as a pull request comment (needs pull-requests write)
+    required: false
+    default: "true"
+  fail-on-block:
+    description: Fail the job when the verdict is BLOCK
+    required: false
+    default: "true"
+outputs:
+  decision:
+    description: PASS, REVIEW or BLOCK
+    value: ${{ steps.gate.outputs.decision }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.12"
+    - name: Install TrustForge AI
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        python -m pip install --quiet --require-hashes -r "$ACTION_PATH/requirements/action.txt"
+        python -m pip install --quiet --no-deps "$ACTION_PATH"
+    - name: Run the gate
+      id: gate
+      shell: bash
+      env:
+        IN_HEAD: ${{ inputs.head-sha }}
+        IN_BASE: ${{ inputs.base-sha }}
+        PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        PR_BASE: ${{ github.event.pull_request.base.sha }}
+        PUSH_BEFORE: ${{ github.event.before }}
+      run: |
+        head="${IN_HEAD:-${PR_HEAD:-$GITHUB_SHA}}"
+        base="${IN_BASE:-${PR_BASE:-$PUSH_BEFORE}}"
+        if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then base="$(git rev-parse "$head~1" 2>/dev/null || true)"; fi
+        if [ -n "$base" ]; then git diff "$base" "$head" > "$RUNNER_TEMP/tf.diff"; diff_arg=(--diff "$RUNNER_TEMP/tf.diff"); else diff_arg=(); fi
+        set +e
+        trustforge . --sha "$head" "${diff_arg[@]}" --markdown "$RUNNER_TEMP/tf-comment.md" > "$RUNNER_TEMP/tf-verdict.json"
+        code=$?
+        set -e
+        decision=$(python -c "import json,sys;print(json.load(open(sys.argv[1]))['decision'])" "$RUNNER_TEMP/tf-verdict.json")
+        echo "decision=$decision" >> "$GITHUB_OUTPUT"
+        echo "code=$code" >> "$GITHUB_OUTPUT"
+        cat "$RUNNER_TEMP/tf-comment.md" >> "$GITHUB_STEP_SUMMARY"
+    - name: Post the verdict on the pull request
+      if: inputs.comment == 'true' && github.event_name == 'pull_request'
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: python "$ACTION_PATH/scripts/post_comment.py" "$RUNNER_TEMP/tf-comment.md"
+    - name: Enforce the verdict
+      if: inputs.fail-on-block == 'true' && steps.gate.outputs.code == '2'
+      shell: bash
+      run: echo "::error::TrustForge verdict is BLOCK" && exit 1

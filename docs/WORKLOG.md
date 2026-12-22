@@ -65,3 +65,4 @@
 - Packaging: added a build system, moved the Semgrep rules into the package (the installed CLI could not find them before), `trustforge` console command; a CI job builds the wheel, installs it in a clean environment and runs the CLI.
 - Release workflow: on a published release, builds wheel and sdist, writes an SPDX SBOM, creates build-provenance and SBOM attestations, uploads files and SHA256SUMS to the release.
 - Added PROVENANCE.md (authorship records). Software Heritage "Save code now" could not be reached from the work environment: owner step.
+- Reusable composite GitHub Action (action.yml) with hash-pinned install; the repo's own trustforge workflow now runs it on pull requests and on pushes to main. README: install from git and the action snippet. SECURITY.md link updated to the current GitHub docs page.

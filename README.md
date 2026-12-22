@@ -130,6 +130,10 @@ python evals/run_batch.py <path-to-BenchmarkPython> evals/results/static-claims.
 Runs fully offline. No cloud account or API key is needed.
 
 ```bash
+pip install "git+https://github.com/abooddmour/trustforge-ai"   # just the tool: gives the `trustforge` command
+trustforge path/to/repo --sha "$(git -C path/to/repo rev-parse HEAD)" --offline   # needs semgrep on PATH
+
+# or, to develop and run the tests
 git clone https://github.com/abooddmour/trustforge-ai && cd trustforge-ai
 pip install -e ".[dev]"
 pytest                          # 55 tests, including property-based ones (Rego parity needs `opa` on PATH)
@@ -138,9 +142,28 @@ python -m trustforge.cli samples --sha "$(git rev-parse HEAD)" --offline --markd
 
 Offline mode uses a deterministic fake model that never verifies anything, so vulnerable code yields REVIEW and never PASS. The exit code is the verdict (0 PASS, 1 REVIEW, 2 BLOCK), `--markdown` writes the pull request comment and `--trace` writes one JSON line per stage with the commit SHA.
 
-### On your pull requests
+### Use it on your own pull requests
 
-The [`trustforge` workflow](.github/workflows/trustforge.yml) runs the pipeline on every pull request, posts the verdict as a comment and fails the check on BLOCK. It uses `pull_request`, not `pull_request_target`, so code from forks never runs with write secrets, and on forks the verdict goes to the job summary instead.
+TrustForge ships as a GitHub Action. Add this workflow to any repository:
+
+```yaml
+# .github/workflows/trustforge.yml
+name: trustforge
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: abooddmour/trustforge-ai@main   # pin a release tag or commit SHA in production
+```
+
+It reviews the pull request diff, posts the verdict as a comment, writes it to the job summary and fails the check on BLOCK. Inputs: `comment`, `fail-on-block`, `head-sha`, `base-sha`; output: `decision`. Use the `pull_request` trigger, not `pull_request_target`, so code from forks never runs with write secrets; on forks the verdict goes to the job summary. This repository runs [the same action on itself](.github/workflows/trustforge.yml) on every pull request and every push to `main`.
 
 ### Model providers (no Azure lock-in)
 
