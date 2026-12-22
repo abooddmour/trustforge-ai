@@ -55,7 +55,7 @@ def _main(argv: list[str] | None = None) -> int:
             from azure.identity import DeviceCodeCredential
             cred = DeviceCodeCredential(tenant_id=os.environ["TF_TENANT"])
         llm = make_provider({**os.environ, "TF_PROVIDER": a.provider}, credential=cred)
-    verdict, claims = review(a.root.resolve(), a.sha, a.diff.read_text() if a.diff else None, a.rules, llm, a.run_tests, Tracer(a.trace, a.sha) if a.trace else None, find=a.find, strict=a.strict)
+    verdict, claims = review(a.root.resolve(), a.sha, a.diff.read_bytes().decode("utf-8", errors="replace") if a.diff else None, a.rules, llm, a.run_tests, Tracer(a.trace, a.sha) if a.trace else None, find=a.find, strict=a.strict)
     print(json.dumps({"decision": verdict.decision.value, "sha": verdict.commit_sha, "reasons": verdict.reasons,
                       "claims": [_claim_json(c) for c in claims]}, indent=2))
     if a.markdown:

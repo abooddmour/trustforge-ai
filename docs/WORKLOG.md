@@ -75,4 +75,5 @@
 - Providers: real host parsing, no credentials/query/fragment in endpoints, http only to localhost; Groq preset; ordered fallback with per-provider keys; Ollama is the default and recommended provider. Provider docs checked against Ollama, Groq and Gemini documentation on 22/12/2026. No live calls.
 - `--strict`: a model can confirm but never dismiss a high or critical finding.
 - Supply chain: setuptools pinned by hash for CI and release builds (no build isolation); `dist/` removed from git; release builds from a clean folder; OPA pinned to 1.23.2 in CI.
-- 71 tests (69 without OPA). Benchmark numbers unchanged; they were measured on Azure gpt-4.1-mini without `--strict`.
+- The first self-run of the new action on main returned BLOCK: the push diff held a deleted binary wheel, and reading the diff as strict UTF-8 crashed, which the new crash handling correctly turned into BLOCK. The diff is now decoded leniently; regression test added.
+- 72 tests (70 without OPA). Benchmark numbers unchanged; they were measured on Azure gpt-4.1-mini without `--strict`.

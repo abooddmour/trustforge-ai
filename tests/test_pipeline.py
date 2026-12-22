@@ -433,3 +433,15 @@ def test_cli_internal_error_is_a_block_not_a_review(monkeypatch, capsys):
     monkeypatch.setattr(cli, "review", boom)
     assert cli.main([".", "--sha", SHA]) == 2
     assert _json.loads(capsys.readouterr().out)["decision"] == "BLOCK"
+
+
+@needs_semgrep
+def test_cli_reads_a_diff_with_binary_bytes(tmp_path, capsys):
+    import json as _json
+
+    from trustforge import cli
+    (tmp_path / "app.py").write_text(VULN)
+    raw = _new_file_diff("app.py").encode() + b"diff --git a/x.whl b/x.whl\ndeleted file mode 100644\n--- a/x.whl\n+++ /dev/null\n@@ -1 +0,0 @@\n-\xff\xfe\x00PK\n"
+    (tmp_path / "pr.diff").write_bytes(raw)
+    assert cli.main([str(tmp_path), "--sha", SHA, "--diff", str(tmp_path / "pr.diff")]) == 1
+    assert _json.loads(capsys.readouterr().out)["decision"] == "REVIEW"
