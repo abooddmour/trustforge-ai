@@ -34,7 +34,8 @@ AI tools now write a large share of new code, and someone still has to decide wh
 - **Fail-closed by construction.** A scanner or agent failure blocks; an unreadable model answer can never produce PASS.
 - **One gate, two implementations.** The same policy in Python and in Rego (Open Policy Agent), with a parity test over every case.
 - **Measured on a public benchmark.** 294 tests of the OWASP Benchmark for Python, 3 runs per model variant, raw results committed.
-- **No vendor lock-in.** Microsoft Foundry, OpenAI, Gemini, local Ollama or any OpenAI-compatible server, chosen by environment variables.
+- **Private by default, no lock-in.** Runs offline with no key, or with a local Ollama model so code never leaves the machine; Groq, Gemini, OpenAI, Microsoft Foundry or any OpenAI-compatible server are optional.
+- **Hard to switch off.** The code under review cannot silence the scanner or hide a changed file, and CI attacks the GitHub Action on every push to prove it.
 
 ## How it works
 
