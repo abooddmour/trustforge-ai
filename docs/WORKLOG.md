@@ -66,3 +66,13 @@
 - Release workflow: on a published release, builds wheel and sdist, writes an SPDX SBOM, creates build-provenance and SBOM attestations, uploads files and SHA256SUMS to the release.
 - Added PROVENANCE.md (authorship records). Software Heritage "Save code now" could not be reached from the work environment: owner step.
 - Reusable composite GitHub Action (action.yml) with hash-pinned install; the repo's own trustforge workflow now runs it on pull requests and on pushes to main. README: install from git and the action snippet. SECURITY.md link updated to the current GitHub docs page.
+
+## 2026-12-22 — Security review round and free providers
+- Three independent reviews (security, code and tests, change-by-change) of the launch changes found ways a pull request could reach PASS: `nosemgrep` comments, `.semgrepignore`, folders semgrep skips by default, non-ASCII file names, `-diff` attributes, and scanning the merge commit while naming the head commit. All fixed, each with a regression test.
+- Action rewritten: validates SHAs, scans the head commit in a clean worktree, diffs from the merge base with names unquoted and text forced, installs semgrep by hash into a virtual environment, `fail-on` input (default `review`), provider inputs, `strict` input.
+- Comment: only the bot's own marker comment is updated, all pages read, HTML/backticks/links escaped. The comment script no longer overwrites the job summary.
+- CLI: internal errors print BLOCK and exit 2. Diff help text corrected.
+- Providers: real host parsing, no credentials/query/fragment in endpoints, http only to localhost; Groq preset; ordered fallback with per-provider keys; Ollama is the default and recommended provider. Provider docs checked against Ollama, Groq and Gemini documentation on 22/12/2026. No live calls.
+- `--strict`: a model can confirm but never dismiss a high or critical finding.
+- Supply chain: setuptools pinned by hash for CI and release builds (no build isolation); `dist/` removed from git; release builds from a clean folder; OPA pinned to 1.23.2 in CI.
+- 71 tests (69 without OPA). Benchmark numbers unchanged; they were measured on Azure gpt-4.1-mini without `--strict`.

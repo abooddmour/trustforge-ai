@@ -1,6 +1,7 @@
 """Render a verdict as a PR comment. Everything derived from the PR is treated as hostile text."""
 from __future__ import annotations
 
+import html
 import json
 import re
 import urllib.request
@@ -19,7 +20,9 @@ def _fence(text: str) -> str:
 
 
 def _cell(text: str) -> str:
-    return text.replace("|", "\\|").replace("\n", " ").replace("@", "@\u200b")[:200]
+    """One table cell or summary line from hostile text: no HTML, no code-span breakout, no table breakout, no @mentions."""
+    text = html.escape(text, quote=False).replace("`", "&#96;").replace("[", "&#91;").replace("]", "&#93;")
+    return text.replace("|", "\\|").replace("\r", " ").replace("\n", " ").replace("@", "@\u200b")[:200]
 
 
 def render(verdict: Verdict, claims: list[Claim]) -> str:
@@ -28,7 +31,7 @@ def render(verdict: Verdict, claims: list[Claim]) -> str:
     if claims:
         out += ["| Status | Severity | CWE | Location | Finding |", "|---|---|---|---|---|"]
         for c in claims:
-            loc = f"`{_cell(c.evidence[0].file)}:{c.evidence[0].line_start}`" if c.evidence else "no evidence"
+            loc = f"<code>{_cell(c.evidence[0].file)}:{c.evidence[0].line_start}</code>" if c.evidence else "no evidence"
             out.append(f"| {c.status.value} | {c.severity.value} | {_cell(c.cwe or '-')} | {loc} | {_cell(c.title)} |")
         out.append("")
         for c in claims:
@@ -51,11 +54,22 @@ def _api(method: str, url: str, token: str, body: dict | None = None):
         return json.load(r)
 
 
-def upsert_pr_comment(repo: str, pr: int, body: str, token: str, api: str = "https://api.github.com") -> str:
+def _ours(c: dict, author: str) -> bool:
+    """Only a marker comment written by the bot itself may be updated; anyone can paste the marker."""
+    user = c.get("user") or {}
+    return MARKER in (c.get("body") or "") and user.get("type") == "Bot" and user.get("login") == author
+
+
+def upsert_pr_comment(repo: str, pr: int, body: str, token: str, api: str = "https://api.github.com",
+                      author: str = "github-actions[bot]", max_pages: int = 30) -> str:
     base = f"{api}/repos/{repo}/issues"
-    for c in _api("GET", f"{base}/{pr}/comments?per_page=100", token):
-        if MARKER in c["body"]:
-            _api("PATCH", f"{base}/comments/{c['id']}", token, {"body": body})
-            return "updated"
+    for page in range(1, max_pages + 1):
+        batch = _api("GET", f"{base}/{pr}/comments?per_page=100&page={page}", token)
+        for c in batch:
+            if _ours(c, author):
+                _api("PATCH", f"{base}/comments/{c['id']}", token, {"body": body})
+                return "updated"
+        if len(batch) < 100:
+            break
     _api("POST", f"{base}/{pr}/comments", token, {"body": body})
     return "created"

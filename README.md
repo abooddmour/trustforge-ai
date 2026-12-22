@@ -136,7 +136,7 @@ trustforge path/to/repo --sha "$(git -C path/to/repo rev-parse HEAD)" --offline 
 # or, to develop and run the tests
 git clone https://github.com/abooddmour/trustforge-ai && cd trustforge-ai
 pip install -e ".[dev]"
-pytest                          # 55 tests, including property-based ones (Rego parity needs `opa` on PATH)
+pytest                          # 71 tests, including property-based ones (Rego parity needs `opa` on PATH)
 python -m trustforge.cli samples --sha "$(git rev-parse HEAD)" --offline --markdown comment.md --trace trace.jsonl
 ```
 
@@ -157,32 +157,53 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: abooddmour/trustforge-ai@main   # pin a release tag or commit SHA in production
+          persist-credentials: false
+      - uses: abooddmour/trustforge-ai@PINNED_SHA # pin a commit SHA, never a branch
 ```
 
-It reviews the pull request diff, posts the verdict as a comment, writes it to the job summary and fails the check on BLOCK. Inputs: `comment`, `fail-on-block`, `head-sha`, `base-sha`; output: `decision`. Use the `pull_request` trigger, not `pull_request_target`, so code from forks never runs with write secrets; on forks the verdict goes to the job summary. This repository runs [the same action on itself](.github/workflows/trustforge.yml) on every pull request and every push to `main`.
+It scans exactly the pull request's head commit in a clean worktree, limited to the files the pull request changed, posts the verdict as a comment and writes it to the job summary. By default it fails the check on REVIEW or BLOCK (`fail-on: review`), so nothing unreviewed goes green.
 
-### Model providers (no Azure lock-in)
-
-The core talks to a small `LLMProvider` interface. The provider is chosen by environment variables, and no key is ever stored in the repository.
-
-| `TF_PROVIDER` | What it uses | Needs |
+| Input | Default | What it does |
 |---|---|---|
-| `foundry` | Microsoft Foundry (`pip install -e ".[foundry]"`) | `TF_ENDPOINT`, `TF_MODEL`, Azure sign-in (`TF_TENANT` for device-code login) |
-| `openai` | OpenAI API | `TF_MODEL`, `TF_API_KEY` |
-| `gemini` | Gemini through its OpenAI-compatible endpoint | `TF_MODEL`, `TF_API_KEY` |
-| `ollama` | Local models, nothing leaves your machine | `TF_MODEL`, Ollama on `localhost:11434` |
-| `compat` | Any OpenAI-compatible server (vLLM, LM Studio, OpenRouter, Azure OpenAI v1) | `TF_ENDPOINT`, `TF_MODEL`, optional `TF_API_KEY` and `TF_API_KEY_HEADER` |
+| `fail-on` | `review` | Fail the check at `review`, `block`, or `never` |
+| `provider` | empty (offline) | `ollama`, `groq`, `gemini`, `openai`, `foundry`, `compat`, or an ordered list such as `ollama,groq` |
+| `model`, `endpoint` | empty | Model name and base URL for the provider |
+| `strict` | `true` | A model may confirm a high or critical finding, but never dismiss it |
+| `comment` | `true` | Post or update the verdict comment |
+| `head-sha`, `base-sha` | the pull request | Commits to review and diff against |
+
+Keys never go in inputs: pass them through the step's `env` from repository secrets, for example `TF_GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}`. Use the `pull_request` trigger, not `pull_request_target`, so code from forks never runs with write secrets; on forks the verdict goes to the job summary. This repository runs [the same action on itself](.github/workflows/trustforge.yml) on every pull request and every push to `main`.
+
+### Model providers: private by default, no card needed
+
+TrustForge runs with no model at all, and every model is optional. The provider is chosen with `--provider` (or the action's `provider` input) and configured by environment variables. No key is ever stored in the repository.
+
+| Provider | Where your code goes | Cost | Needs |
+|---|---|---|---|
+| none (offline) | nowhere | free | nothing; every finding stays UNVERIFIED and goes to a human |
+| **`ollama`** (recommended) | stays on your machine | free | [Ollama](https://docs.ollama.com/api/openai-compatibility) running locally, `TF_MODEL` (e.g. `gpt-oss:20b`) |
+| `groq` | Groq's cloud | free plan, no card | `TF_MODEL` (e.g. `openai/gpt-oss-120b`), `TF_API_KEY`; free plan limits on [Groq's page](https://console.groq.com/docs/rate-limits) |
+| `gemini` | Google's cloud | free tier | `TF_MODEL`, `TF_API_KEY`. On the free tier Google may use prompts to improve its products and reviewers may read them ([terms](https://ai.google.dev/gemini-api/terms)), so keep private code off it |
+| `openai` | OpenAI's cloud | paid | `TF_MODEL`, `TF_API_KEY` |
+| `foundry` | your Azure subscription | paid | `pip install -e ".[foundry]"`, `TF_ENDPOINT`, `TF_MODEL`, Azure sign-in |
+| `compat` | any OpenAI-compatible server (vLLM, LM Studio, OpenRouter, Azure OpenAI v1) | depends | `TF_ENDPOINT`, `TF_MODEL`, optional `TF_API_KEY` and `TF_API_KEY_HEADER` |
 
 ```bash
-export TF_PROVIDER=ollama TF_MODEL=llama3.1
-python -m trustforge.cli . --sha "$(git rev-parse HEAD)" --provider ollama --find
+# private: the code never leaves your machine
+ollama pull gpt-oss:20b
+TF_MODEL=gpt-oss:20b trustforge . --sha "$(git rev-parse HEAD)" --provider ollama --strict
+
+# local first, then a free cloud model if the local server is down or busy
+TF_OLLAMA_MODEL=gpt-oss:20b TF_GROQ_MODEL=openai/gpt-oss-120b TF_GROQ_API_KEY=... \
+  trustforge . --sha "$(git rev-parse HEAD)" --provider ollama,groq --strict
 ```
 
-`--find` lets the model propose candidates in files the scanner did not flag. Their evidence is taken from the file itself at the line the model names, bound to the commit SHA, and capped at medium severity: a model alone can send a pull request to REVIEW but can never BLOCK it. Endpoints must be `http(s)`, and an API key is never sent over plain `http` to a remote host. The OpenAI-compatible client is unit-tested against a local stub server; the benchmark results above were produced with gpt-4.1-mini on Foundry.
+In an ordered list, each provider takes its own `TF_<NAME>_MODEL`, `TF_<NAME>_ENDPOINT` and `TF_<NAME>_API_KEY`, so a key meant for one service is never sent to another. The next provider is tried only when the previous one fails; if all fail, findings stay UNVERIFIED and the verdict is REVIEW, never PASS.
+
+`--strict` stops a model from dismissing a high or critical finding: it can confirm one, but a "not a real issue" answer leaves it UNVERIFIED for a human. `--find` lets the model propose candidates in files the scanner did not flag. Their evidence is taken from the file itself at the line the model names, bound to the commit SHA, and capped at medium severity: a model alone can send a pull request to REVIEW but can never BLOCK it. Plain `http` is accepted only for `localhost`; every remote endpoint must use `https`. The OpenAI-compatible client is unit-tested against a local stub server and has not been run against these services. The benchmark results above were produced with gpt-4.1-mini on Microsoft Foundry, without `--strict`.
 
 ## Security
 
@@ -192,7 +213,10 @@ python -m trustforge.cli . --sha "$(git rev-parse HEAD)" --provider ollama --fin
 | An agent invents evidence | The Challenger re-checks file, line range, excerpt and that the lines are in the diff |
 | Stale evidence from an older commit | Only evidence bound to the head SHA can block |
 | Model or tool outage | Scanner or agent failure blocks; model failure stays UNVERIFIED and goes to a human |
-| Hostile text in the PR comment | Mentions neutralised, table cells escaped, code fences longer than any backtick run |
+| Code under review tries to silence the scanner | `nosemgrep` comments and `.semgrepignore` files are ignored, changed files are passed by name, and any Python file semgrep did not scan fails the scan (BLOCK) |
+| A diff that hides files (odd names, binary attributes) | Names are unquoted, text diffs are forced, and an entry the parser cannot read means the whole tree is scanned |
+| Scanning a different tree than the one named | The action scans exactly the head commit in a clean worktree, and the diff is taken from the merge base |
+| Hostile text in the PR comment | HTML and Markdown links escaped, mentions neutralised, code fences longer than any backtick run; only the bot's own comment is ever updated |
 | Fork PRs and secrets | `pull_request` trigger, read-only token, actions pinned to commit SHAs |
 
 The full table, with the test behind each line, is in the [threat model](docs/THREAT_MODEL.md). To report a vulnerability, see [SECURITY.md](SECURITY.md).
@@ -211,10 +235,10 @@ The full table, with the test behind each line, is in the [threat model](docs/TH
 ## Limitations
 
 - Findings come from a small hand-written rule set, so recall is bounded by it.
-- The GitHub workflow runs without a model: findings stay UNVERIFIED and the verdict is REVIEW. The model-backed Challenger was run through the benchmark harness.
+- Without a provider, the action runs offline: findings stay UNVERIFIED and the verdict is REVIEW. The model-backed Challenger was run through the benchmark harness.
 - The model finder (`--find`) in the production pipeline has not been benchmarked yet.
 - Tracing is local JSON lines, not Foundry portal or Application Insights tracing.
-- A model's REJECTED verdict is trusted: a pull request that talks the Challenger's model into rejecting a real finding can reach PASS. See the [threat model](docs/THREAT_MODEL.md).
+- Without `--strict`, a model's REJECTED verdict is trusted: a pull request that talks the Challenger's model into rejecting a real finding can reach PASS. `--strict` (on by default in the action) closes this for high and critical findings. See the [threat model](docs/THREAT_MODEL.md).
 - The test sandbox is process-level containment only, not a security boundary. Run it inside an ephemeral CI runner.
 - Python only, one benchmark, one model, 3 runs.
 
@@ -223,9 +247,11 @@ The full table, with the test behind each line, is in the [threat model](docs/TH
 - [x] Deterministic core and a fail-closed gate in Python and Rego
 - [x] Challenger with data-flow tracing, measured on the OWASP Benchmark (3 runs)
 - [x] Pluggable providers and an optional model finder
+- [x] Private-by-default providers (local Ollama), free cloud options with no card, ordered fallback
+- [x] Strict mode: a model alone can never dismiss a high or critical finding
+- [x] A hardened GitHub Action that the code under review cannot switch off
 - [ ] Benchmark the model finder in the production path
-- [ ] A stricter mode where a model alone can never reject a high-severity finding
-- [ ] A model-backed GitHub workflow
+- [ ] Re-run the benchmark with a local open model and with `--strict`
 - [ ] More languages, categories and models
 
 ## Author

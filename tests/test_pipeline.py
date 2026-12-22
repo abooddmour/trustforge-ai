@@ -101,6 +101,7 @@ def test_e2e_clean_code_passes(tmp_path):
 @needs_semgrep
 def test_e2e_vuln_outside_diff_is_ignored(tmp_path):
     root = mk(tmp_path, "import sqlite3\ndef q(conn, n):\n    return conn.execute(f\"SELECT * FROM t WHERE n='{n}'\")\n")
+    (root / "other.py").write_text("x=1\n")
     other = "--- a/other.py\n+++ b/other.py\n@@ -0,0 +1 @@\n+x=1\n"
     assert review(root, SHA, other, RULES, FakeProvider({"Verify": "VERDICT: VERIFIED"}))[0].decision is D.PASS
 
@@ -273,3 +274,162 @@ def test_env_file_loader(tmp_path):
     from trustforge.providers import load_env_file
     f = tmp_path / "tf.env"; f.write_text('# c\nTF_PROVIDER=compat\nTF_API_KEY="abc=="\n\n')
     assert load_env_file(f) == {"TF_PROVIDER": "compat", "TF_API_KEY": "abc=="}
+
+
+# --- review round 3: the code under review must not be able to switch the scanner off -------------------
+
+VULN = "import subprocess\ndef run(x):\n    return subprocess.run(x, shell=True)\n"
+
+
+def _new_file_diff(path: str, quoted: str | None = None) -> str:
+    name = quoted or f"b/{path}"
+    return f"diff --git a/{path} b/{path}\nnew file mode 100644\n--- /dev/null\n+++ {name}\n@@ -0,0 +1,3 @@\n+a\n+b\n+c\n"
+
+
+@needs_semgrep
+@pytest.mark.parametrize("trick", ["nosem", "semgrepignore", "tests_dir"])
+def test_scanner_cannot_be_silenced_by_the_pr(tmp_path, trick):
+    path = "app.py"
+    code = VULN
+    if trick == "nosem":
+        code = VULN.replace("shell=True)", "shell=True)  # nosemgrep")
+    if trick == "semgrepignore":
+        (tmp_path / ".semgrepignore").write_text("*.py\n")
+    if trick == "tests_dir":
+        path = "pkg/tests/app.py"
+    (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / path).write_text(code)
+    v, claims = review(tmp_path, SHA, _new_file_diff(path), RULES, FakeProvider())
+    assert v.decision is not D.PASS and claims
+
+
+@needs_semgrep
+def test_non_ascii_file_name_is_still_scanned(tmp_path):
+    (tmp_path / "café.py").write_text(VULN)
+    diff = _new_file_diff("café.py", quoted='"b/caf\\303\\251.py"')
+    v, claims = review(tmp_path, SHA, diff, RULES, FakeProvider())
+    assert v.decision is not D.PASS and claims[0].evidence[0].file == "café.py"
+
+
+@needs_semgrep
+def test_binary_marked_python_file_is_still_scanned(tmp_path):
+    (tmp_path / "app.py").write_text(VULN)
+    diff = "diff --git a/app.py b/app.py\nnew file mode 100644\nindex 0000000..1111111\nBinary files /dev/null and b/app.py differ\n"
+    v, claims = review(tmp_path, SHA, diff, RULES, FakeProvider())
+    assert v.decision is not D.PASS and claims
+
+
+@needs_semgrep
+def test_unreadable_diff_entry_scans_the_whole_tree(tmp_path):
+    (tmp_path / "app.py").write_text(VULN)
+    diff = "diff --git a/app.py b/app.py\nindex 0000000..1111111 100644\nsomething git never prints\n"
+    v, claims = review(tmp_path, SHA, diff, RULES, FakeProvider())
+    assert v.decision is not D.PASS and claims
+
+
+@needs_semgrep
+def test_padded_large_file_cannot_pass(tmp_path):
+    (tmp_path / "app.py").write_text(VULN + "#" * 1_100_000 + "\n")
+    v, _ = review(tmp_path, SHA, _new_file_diff("app.py"), RULES, FakeProvider())
+    assert v.decision is not D.PASS  # either scanned (REVIEW) or reported as not scanned (BLOCK)
+
+
+@needs_semgrep
+def test_changed_file_missing_from_the_tree_blocks(tmp_path):
+    v, _ = review(tmp_path, SHA, _new_file_diff("gone.py"), RULES, FakeProvider())
+    assert v.decision is D.BLOCK
+
+
+def test_diff_parser_reads_quoted_renamed_and_deleted_entries():
+    from trustforge.diff import changed_lines
+    diff = (
+        'diff --git "a/caf\\303\\251.py" "b/caf\\303\\251.py"\n--- "a/caf\\303\\251.py"\n+++ "b/caf\\303\\251.py"\n@@ -1 +1 @@\n-x\n+y\n'
+        "diff --git a/old.py b/new.py\nsimilarity index 100%\nrename from old.py\nrename to new.py\n"
+        "diff --git a/dead.py b/dead.py\ndeleted file mode 100644\nindex 1..0\n--- a/dead.py\n+++ /dev/null\n@@ -1 +0,0 @@\n-x\n"
+        "diff --git a/m.sh b/m.sh\nold mode 100644\nnew mode 100755\n"
+    )
+    assert changed_lines(diff) == {"café.py": {1}, "new.py": set()}
+
+
+def test_provider_url_check_uses_the_real_host():
+    from trustforge.providers import OpenAICompatProvider
+    for url in ["http://evil.example#@localhost/v1", "http://user@localhost.evil.example/v1", "https://u:p@api.example.com/v1",
+                "http://evil.example/v1", "https://api.example.com/v1?x=1", "ftp://localhost/v1"]:
+        with pytest.raises(ValueError):
+            OpenAICompatProvider(url, "m", None)  # no key either: remote plain http is refused, code is data too
+    OpenAICompatProvider("http://[::1]:11434/v1", "m")
+    OpenAICompatProvider("HTTPS://api.groq.com/openai/v1", "m", "k")
+
+
+def test_provider_presets_and_fallback_order():
+    from trustforge.providers import FallbackProvider, OpenAICompatProvider, make_provider
+    p = make_provider({"TF_PROVIDER": "ollama", "TF_MODEL": "gpt-oss:20b"})
+    assert isinstance(p, OpenAICompatProvider) and p.url == "http://localhost:11434/v1/chat/completions" and p.key is None
+    g = make_provider({"TF_PROVIDER": "groq", "TF_MODEL": "openai/gpt-oss-120b", "TF_API_KEY": "k"})
+    assert g.url == "https://api.groq.com/openai/v1/chat/completions"
+    with pytest.raises(ValueError):
+        make_provider({"TF_PROVIDER": "groq", "TF_MODEL": "m"})  # key required
+    chain = make_provider({"TF_PROVIDER": "ollama,groq", "TF_MODEL": "m", "TF_API_KEY": "generic", "TF_GROQ_API_KEY": "g"})
+    assert isinstance(chain, FallbackProvider)
+    assert [x.key for x in chain.providers] == [None, "g"]  # a generic key never leaks to another service in a list
+    with pytest.raises(ValueError):
+        make_provider({"TF_PROVIDER": "ollama,groq", "TF_MODEL": "m", "TF_API_KEY": "generic"})
+
+
+def test_fallback_uses_next_provider_and_fails_closed_when_all_fail(tmp_path):
+    from trustforge.providers import FallbackProvider
+
+    class Down:
+        def complete(self, *a):
+            raise RuntimeError("rate limited")
+
+    assert FallbackProvider([Down(), FakeProvider({"x": "ok"})]).complete("s", "u", "x") == "ok"
+    root = mk(tmp_path, "import sqlite3\ndef q(conn, n):\n    return conn.execute(f\"SELECT * FROM t WHERE n='{n}'\")\n")
+    out = challenge([claim_for(root, line=3)], root, FallbackProvider([Down(), Down()]))
+    assert out[0].status is S.UNVERIFIED
+
+
+def test_strict_mode_keeps_high_findings_from_being_dismissed(tmp_path):
+    root = mk(tmp_path, "import sqlite3\ndef q(conn, n):\n    return conn.execute(f\"SELECT * FROM t WHERE n='{n}'\")\n")
+    llm = FakeProvider({"Verify": "VERDICT: REJECTED"})
+    assert challenge([claim_for(root, line=3)], root, llm)[0].status is S.REJECTED
+    assert challenge([claim_for(root, line=3)], root, llm, strict=True)[0].status is S.UNVERIFIED
+    ok = FakeProvider({"Verify": "VERDICT: VERIFIED"})
+    assert challenge([claim_for(root, line=3)], root, ok, strict=True)[0].status is S.VERIFIED
+
+
+def test_comment_cells_cannot_carry_html_or_break_code_spans():
+    from trustforge.comment import _cell
+    out = _cell("a`b</details><img src=x>[link](http://x) | @me")
+    assert "<" not in out and "`" not in out and "[" not in out and "@me" not in out and "\\|" in out
+
+
+def test_comment_upsert_only_updates_the_bots_own_comment(monkeypatch):
+    from trustforge import comment
+    calls = []
+    pages = {1: [{"id": 1, "body": comment.MARKER + " fake PASS", "user": {"login": "attacker", "type": "User"}}]
+             + [{"id": 100 + i, "body": "hi", "user": {"login": "x", "type": "User"}} for i in range(99)],
+             2: [{"id": 7, "body": comment.MARKER, "user": {"login": "github-actions[bot]", "type": "Bot"}}]}
+
+    def fake_api(method, url, token, body=None):
+        calls.append((method, url))
+        if method == "GET":
+            return pages[int(url.rsplit("page=", 1)[1])]
+        return {}
+
+    monkeypatch.setattr(comment, "_api", fake_api)
+    assert comment.upsert_pr_comment("o/r", 5, "body", "t") == "updated"
+    assert calls[-1] == ("PATCH", "https://api.github.com/repos/o/r/issues/comments/7")
+
+
+def test_cli_internal_error_is_a_block_not_a_review(monkeypatch, capsys):
+    import json as _json
+
+    from trustforge import cli
+
+    def boom(*a, **k):
+        raise KeyError("x")
+
+    monkeypatch.setattr(cli, "review", boom)
+    assert cli.main([".", "--sha", SHA]) == 2
+    assert _json.loads(capsys.readouterr().out)["decision"] == "BLOCK"

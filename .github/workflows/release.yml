@@ -28,7 +28,8 @@ jobs:
         run: |
           version=$(python -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
           test "$TAG" = "v$version" || { echo "::error::tag $TAG does not match version $version"; exit 1; }
-      - run: python -m build
+      - name: Build from a clean folder (only files built in this run are signed and attached)
+        run: rm -rf dist build && python -m build --no-isolation
       - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           path: .

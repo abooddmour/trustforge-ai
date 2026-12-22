@@ -11,7 +11,9 @@ First public release.
 - Challenger with evidence checks and a data-flow (source, sink, flow) prompt.
 - Fail-closed Policy Gate in Python and in Rego, with a parity test.
 - PR comment renderer and a reusable GitHub Action (`uses: abooddmour/trustforge-ai`), which this repository also runs on itself.
-- Pluggable model providers: Microsoft Foundry, OpenAI, Gemini, Ollama and any OpenAI-compatible server.
+- Pluggable model providers, private by default: local Ollama (recommended), Groq and Gemini free tiers, OpenAI, Microsoft Foundry and any OpenAI-compatible server, with an ordered fallback list (`--provider ollama,groq`). Azure is optional.
+- `--strict`: a model may confirm a high or critical finding but never dismiss it (on by default in the action).
+- Action inputs `fail-on` (default `review`), `provider`, `model`, `endpoint` and `strict`.
 - Optional model finder (`--find`) with severity capped at medium.
 - OWASP Benchmark for Python harness and results (static, single agent, TrustForge v1 and v2, hybrid; 3 runs).
 - Local JSON-lines tracing.
@@ -23,7 +25,13 @@ First public release.
 - The CLI output and the PR comment no longer fail on a claim without evidence (for example, a model finder answer with no usable line).
 
 ### Security
-- Model endpoints must use `http(s)`; an API key is never sent over plain `http` to a remote host.
+- Code under review can no longer switch the scanner off: `nosemgrep` comments and `.semgrepignore` files are ignored, changed files are passed by name, and any Python file left unscanned fails the scan (BLOCK).
+- Diffs can no longer hide a changed file: quoted (non-ASCII) names are decoded, the action forces text diffs with no external drivers, and an unreadable entry makes the whole tree get scanned.
+- The action scans exactly the head commit in a clean worktree, validates both SHAs, diffs from the merge base, and installs its scanner by hash into its own virtual environment.
+- The verdict comment only ever updates the bot's own comment, reads every page of comments, and escapes HTML, backticks and Markdown links.
+- An internal error now prints a BLOCK verdict and exits 2, so a crash can never look like REVIEW.
+- Model endpoints are parsed with the standard library: credentials, queries and fragments are refused, and plain `http` is accepted only for `localhost`.
+- Builds use hash-pinned setuptools without build isolation; release files are built in a clean folder, and built files are no longer kept in git.
 - The GitHub API client only accepts `https` URLs.
 - GitHub Actions pinned to commit SHAs; CodeQL and OpenSSF Scorecard added; Dependabot for actions and Python packages.
 

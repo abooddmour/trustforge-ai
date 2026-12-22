@@ -9,9 +9,10 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
+from .diff import WHOLE_FILE
 from .llm import LLMProvider
 from .models import ChallengeStatus as S
-from .models import Claim
+from .models import Claim, Severity
 
 SYSTEM = (
     "You are a skeptical security reviewer. Decide if the finding is a real vulnerability given the code excerpt. "
@@ -32,7 +33,8 @@ def _evidence_exists(root: Path, claim: Claim, changed: dict[str, set[int]] | No
             return False
         if e.excerpt and e.excerpt.strip() not in "\n".join(lines[e.line_start - 1 : e.line_end]):
             return False
-        if changed is not None and not (set(range(e.line_start, e.line_end + 1)) & changed.get(e.file, set())):
+        touched = changed.get(e.file, set()) if changed is not None else None
+        if touched is not None and WHOLE_FILE not in touched and not (set(range(e.line_start, e.line_end + 1)) & touched):
             return False
     return True
 
@@ -46,7 +48,9 @@ def _context(root: Path, e, limit: int = 12000) -> str:
     return text[:limit] if len(text) > limit else text
 
 
-def challenge(claims: list[Claim], root: Path, llm: LLMProvider, changed: dict[str, set[int]] | None = None) -> list[Claim]:
+def challenge(claims: list[Claim], root: Path, llm: LLMProvider, changed: dict[str, set[int]] | None = None, strict: bool = False) -> list[Claim]:
+    """strict: a model may confirm a high or critical scanner finding, but never dismiss it (it stays UNVERIFIED,
+    so a human reviews it). This closes the residual risk of a manipulated or mistaken model REJECTED verdict."""
     out: list[Claim] = []
     for c in claims:
         if not c.evidence:
@@ -62,6 +66,8 @@ def challenge(claims: list[Claim], root: Path, llm: LLMProvider, changed: dict[s
         try:
             reply = llm.complete(SYSTEM_V2, _context(root, e), f"Verify this finding: {c.title} ({c.cwe}), flagged lines {e.line_start}-{e.line_end}.")
             status = parse_verdict_v2(reply)
+            if strict and status is S.REJECTED and c.severity in (Severity.HIGH, Severity.CRITICAL):
+                status = S.UNVERIFIED
         except Exception:  # noqa: BLE001 - provider failure means UNVERIFIED, never PASS
             status = S.UNVERIFIED  # fail closed: unknown stays UNVERIFIED -> REVIEW at the gate
         out.append(replace(c, status=status))

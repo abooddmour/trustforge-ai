@@ -5,16 +5,19 @@ from pathlib import Path
 
 from . import policy
 from .challenger import challenge
-from .diff import changed_lines
+from .diff import DiffParseError, changed_lines
 from .llm import LLMProvider
 from .models import Claim, Verdict
 from .scanner import run_semgrep
 from .trace import Tracer
 
 
-def review(root: Path, head_sha: str, diff: str | None, rules: Path, llm: LLMProvider, run_project_tests: bool = False, tracer: Tracer | None = None, find: bool = False) -> tuple[Verdict, list[Claim]]:
+def review(root: Path, head_sha: str, diff: str | None, rules: Path, llm: LLMProvider, run_project_tests: bool = False, tracer: Tracer | None = None, find: bool = False, strict: bool = False) -> tuple[Verdict, list[Claim]]:
     tr = tracer or Tracer(None, head_sha)
-    changed = changed_lines(diff) if diff is not None else None
+    try:
+        changed = changed_lines(diff) if diff is not None else None
+    except DiffParseError:
+        changed = None  # fail closed: an unreadable diff means the whole tree is scanned, with no line limits
     try:
         with tr.span("scan", tool="semgrep") as a:
             claims = run_semgrep(root, rules, head_sha, set(changed) if changed is not None else None)
@@ -40,7 +43,7 @@ def review(root: Path, head_sha: str, diff: str | None, rules: Path, llm: LLMPro
             a["failed"] = bool(extra)
         claims = claims + extra
     with tr.span("challenge") as a:
-        claims = challenge(claims, root, llm, changed)
+        claims = challenge(claims, root, llm, changed, strict=strict)
         a["statuses"] = {c.id: c.status.value for c in claims}
     with tr.span("gate") as a:
         v = policy.decide(head_sha, claims)

@@ -35,9 +35,9 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - uses: open-policy-agent/setup-opa@b2b258e089860efaadaaf71bf6e3aecb4a3eeff1 # v2.4.0
         with:
-          version: latest
+          version: 1.23.2
       - run: pip install --require-hashes -r requirements/ci.txt
-      - run: pip install --no-deps -e .
+      - run: pip install --no-deps --no-build-isolation -e .
       - run: pytest -q -rs
   package:
     runs-on: ubuntu-latest
@@ -49,7 +49,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install --require-hashes -r requirements/release.txt
-      - run: python -m build
+      - run: python -m build --no-isolation
       - name: Install the wheel in a clean environment and run the CLI
         run: |
           python -m venv /tmp/wheel-env

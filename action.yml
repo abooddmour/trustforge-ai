@@ -6,19 +6,35 @@ branding:
   color: green
 inputs:
   head-sha:
-    description: Commit to review (defaults to the pull request head, or the pushed commit)
+    description: Commit to review (defaults to the pull request head, or the pushed commit). The scan runs on exactly this commit.
     required: false
     default: ""
   base-sha:
     description: Commit to diff against (defaults to the pull request base, or the previous commit)
     required: false
     default: ""
-  comment:
-    description: Post or update the verdict as a pull request comment (needs pull-requests write)
+  fail-on:
+    description: "Fail the job at this verdict or worse: review (default, fail closed), block, or never"
+    required: false
+    default: review
+  provider:
+    description: "Model provider: empty for offline (no model, no key), or ollama, groq, gemini, openai, foundry, compat, or an ordered list such as ollama,groq. Keys come from the step's env (TF_API_KEY or TF_<NAME>_API_KEY), never from inputs."
+    required: false
+    default: ""
+  model:
+    description: Model name for the provider (sets TF_MODEL)
+    required: false
+    default: ""
+  endpoint:
+    description: Base URL override for the provider (sets TF_ENDPOINT). Remote endpoints must use https.
+    required: false
+    default: ""
+  strict:
+    description: A model may confirm a high or critical finding but never dismiss it
     required: false
     default: "true"
-  fail-on-block:
-    description: Fail the job when the verdict is BLOCK
+  comment:
+    description: Post or update the verdict as a pull request comment (needs pull-requests write)
     required: false
     default: "true"
 outputs:
@@ -31,34 +47,70 @@ runs:
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: "3.12"
-    - name: Install TrustForge AI
+    - name: Install the scanner (hash-pinned, in its own virtual environment)
       shell: bash
       env:
         ACTION_PATH: ${{ github.action_path }}
       run: |
-        python -m pip install --quiet --require-hashes -r "$ACTION_PATH/requirements/action.txt"
-        python -m pip install --quiet --no-deps "$ACTION_PATH"
+        python -m venv "$RUNNER_TEMP/tf-venv"
+        "$RUNNER_TEMP/tf-venv/bin/python" -m pip install --quiet --require-hashes -r "$ACTION_PATH/requirements/action.txt"
     - name: Run the gate
       id: gate
       shell: bash
       env:
+        ACTION_PATH: ${{ github.action_path }}
         IN_HEAD: ${{ inputs.head-sha }}
         IN_BASE: ${{ inputs.base-sha }}
+        IN_PROVIDER: ${{ inputs.provider }}
+        IN_MODEL: ${{ inputs.model }}
+        IN_ENDPOINT: ${{ inputs.endpoint }}
+        IN_STRICT: ${{ inputs.strict }}
         PR_HEAD: ${{ github.event.pull_request.head.sha }}
         PR_BASE: ${{ github.event.pull_request.base.sha }}
         PUSH_BEFORE: ${{ github.event.before }}
       run: |
+        set -euo pipefail
+        sha_re='^[0-9a-f]{40}([0-9a-f]{24})?$'
+        zero='0000000000000000000000000000000000000000'
+        have() { git cat-file -e "$1^{commit}" 2>/dev/null || git fetch --no-tags --quiet origin "$1" 2>/dev/null; }
+
         head="${IN_HEAD:-${PR_HEAD:-$GITHUB_SHA}}"
+        if ! [[ "$head" =~ $sha_re ]]; then echo "::error::TrustForge: head commit must be a full SHA"; exit 1; fi
+        if ! have "$head"; then echo "::error::TrustForge: commit $head is not available; use actions/checkout with fetch-depth: 0"; exit 1; fi
+
         base="${IN_BASE:-${PR_BASE:-$PUSH_BEFORE}}"
-        if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then base="$(git rev-parse "$head~1" 2>/dev/null || true)"; fi
-        if [ -n "$base" ]; then git diff "$base" "$head" > "$RUNNER_TEMP/tf.diff"; diff_arg=(--diff "$RUNNER_TEMP/tf.diff"); else diff_arg=(); fi
+        if [ -z "$base" ] || [ "$base" = "$zero" ]; then base="$(git rev-parse --verify --quiet "$head~1" || true)"; fi
+
+        # Scan exactly the commit the evidence will name, in a clean worktree: not the merge commit, not local edits.
+        tree="$RUNNER_TEMP/tf-tree"
+        rm -rf "$tree"
+        git worktree add --detach --quiet "$tree" "$head"
+        trap 'git worktree remove --force "$tree" >/dev/null 2>&1 || true' EXIT
+
+        args=(--sha "$head" --markdown "$RUNNER_TEMP/tf-comment.md")
+        if [ -n "$base" ]; then
+          if ! [[ "$base" =~ $sha_re ]]; then echo "::error::TrustForge: base commit must be a full SHA"; exit 1; fi
+          if ! have "$base"; then echo "::error::TrustForge: commit $base is not available; use actions/checkout with fetch-depth: 0"; exit 1; fi
+          if ! mb="$(git merge-base "$base" "$head")"; then echo "::error::TrustForge: no shared history between $base and $head; use fetch-depth: 0"; exit 1; fi
+          # Only the pull request's own changes; names unquoted; text forced so file attributes cannot hide a file.
+          git -c core.quotePath=false diff --text --no-ext-diff --no-textconv --no-color "$mb" "$head" -- > "$RUNNER_TEMP/tf.diff"
+          args+=(--diff "$RUNNER_TEMP/tf.diff")
+        fi
+        if [ -n "$IN_PROVIDER" ]; then args+=(--provider "$IN_PROVIDER"); fi
+        if [ "$IN_STRICT" = "true" ]; then args+=(--strict); fi
+        if [ -n "$IN_MODEL" ]; then export TF_MODEL="$IN_MODEL"; fi
+        if [ -n "$IN_ENDPOINT" ]; then export TF_ENDPOINT="$IN_ENDPOINT"; fi
+
         set +e
-        trustforge . --sha "$head" "${diff_arg[@]}" --markdown "$RUNNER_TEMP/tf-comment.md" > "$RUNNER_TEMP/tf-verdict.json"
+        (cd "$tree" && PATH="$RUNNER_TEMP/tf-venv/bin:$PATH" PYTHONPATH="$ACTION_PATH/src" \
+          "$RUNNER_TEMP/tf-venv/bin/python" -m trustforge.cli . "${args[@]}") > "$RUNNER_TEMP/tf-verdict.json"
         code=$?
         set -e
         decision=$(python -c "import json,sys;print(json.load(open(sys.argv[1]))['decision'])" "$RUNNER_TEMP/tf-verdict.json")
+        case "$decision" in PASS|REVIEW|BLOCK) ;; *) echo "::error::TrustForge: unexpected verdict"; exit 1 ;; esac
         echo "decision=$decision" >> "$GITHUB_OUTPUT"
         echo "code=$code" >> "$GITHUB_OUTPUT"
+        if [ ! -s "$RUNNER_TEMP/tf-comment.md" ]; then printf '## TrustForge verdict: **%s**\n' "$decision" > "$RUNNER_TEMP/tf-comment.md"; fi
         cat "$RUNNER_TEMP/tf-comment.md" >> "$GITHUB_STEP_SUMMARY"
     - name: Post the verdict on the pull request
       if: inputs.comment == 'true' && github.event_name == 'pull_request'
@@ -67,8 +119,19 @@ runs:
         GITHUB_TOKEN: ${{ github.token }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
         ACTION_PATH: ${{ github.action_path }}
-      run: python "$ACTION_PATH/scripts/post_comment.py" "$RUNNER_TEMP/tf-comment.md"
+      run: PYTHONPATH="$ACTION_PATH/src" "$RUNNER_TEMP/tf-venv/bin/python" "$ACTION_PATH/scripts/post_comment.py" "$RUNNER_TEMP/tf-comment.md"
     - name: Enforce the verdict
-      if: inputs.fail-on-block == 'true' && steps.gate.outputs.code == '2'
       shell: bash
-      run: echo "::error::TrustForge verdict is BLOCK" && exit 1
+      env:
+        FAIL_ON: ${{ inputs.fail-on }}
+        CODE: ${{ steps.gate.outputs.code }}
+        DECISION: ${{ steps.gate.outputs.decision }}
+      run: |
+        case "$FAIL_ON" in
+          review) limit=1 ;;
+          block) limit=2 ;;
+          never) limit=99 ;;
+          *) echo "::error::TrustForge: fail-on must be review, block or never"; exit 1 ;;
+        esac
+        if [ "$CODE" -ge "$limit" ]; then echo "::error::TrustForge verdict is $DECISION"; exit 1; fi
+        echo "TrustForge verdict: $DECISION"

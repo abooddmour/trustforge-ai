@@ -19,16 +19,29 @@ def _claim_json(c: Claim) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Exit codes: 0 PASS, 1 REVIEW, 2 BLOCK. Any internal error also prints a BLOCK verdict and exits 2."""
+    try:
+        return _main(argv)
+    except SystemExit:
+        raise
+    except Exception as e:  # noqa: BLE001 - fail closed: a crash must never look like PASS or REVIEW
+        print(json.dumps({"decision": "BLOCK", "sha": None, "reasons": [f"fail-closed: internal error ({type(e).__name__})"], "claims": []}, indent=2))
+        return 2
+
+
+def _main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="trustforge")
     ap.add_argument("root", type=Path)
     ap.add_argument("--sha", required=True)
-    ap.add_argument("--diff", type=Path, help="unified diff of the PR (limits findings to changed lines)")
+    ap.add_argument("--diff", type=Path, help="unified diff of the PR (scans only the changed files and keeps findings on changed lines)")
     ap.add_argument("--rules", type=Path, default=Path(__file__).resolve().parent / "rules" / "python-security.yml")
     ap.add_argument("--offline", action="store_true", help="use the deterministic fake LLM (all claims stay UNVERIFIED)")
     ap.add_argument("--run-tests", action="store_true", help="run the project tests in the sandbox (use only in ephemeral CI)")
     ap.add_argument("--trace", type=Path, help="append one JSON line per pipeline span to this file")
     ap.add_argument("--markdown", type=Path, help="also write the PR comment markdown to this file")
-    ap.add_argument("--provider", help="foundry | openai | gemini | ollama | compat (default: offline fake). Configure with TF_MODEL, TF_ENDPOINT, TF_API_KEY")
+    ap.add_argument("--provider", help="ollama | groq | gemini | openai | foundry | compat, or an ordered fallback list such as ollama,groq "
+                    "(default: offline, no model). Configure with TF_MODEL, TF_ENDPOINT, TF_API_KEY")
+    ap.add_argument("--strict", action="store_true", help="a model may confirm a high or critical finding but never dismiss it")
     ap.add_argument("--find", action="store_true", help="let the model propose candidates in files the scanner did not flag (needs a real provider)")
     a = ap.parse_args(argv)
     if a.offline or not a.provider:
@@ -38,11 +51,11 @@ def main(argv: list[str] | None = None) -> int:
 
         from .providers import make_provider
         cred = None
-        if a.provider == "foundry" and os.environ.get("TF_TENANT"):
+        if "foundry" in a.provider.split(",") and os.environ.get("TF_TENANT"):
             from azure.identity import DeviceCodeCredential
             cred = DeviceCodeCredential(tenant_id=os.environ["TF_TENANT"])
         llm = make_provider({**os.environ, "TF_PROVIDER": a.provider}, credential=cred)
-    verdict, claims = review(a.root.resolve(), a.sha, a.diff.read_text() if a.diff else None, a.rules, llm, a.run_tests, Tracer(a.trace, a.sha) if a.trace else None, find=a.find)
+    verdict, claims = review(a.root.resolve(), a.sha, a.diff.read_text() if a.diff else None, a.rules, llm, a.run_tests, Tracer(a.trace, a.sha) if a.trace else None, find=a.find, strict=a.strict)
     print(json.dumps({"decision": verdict.decision.value, "sha": verdict.commit_sha, "reasons": verdict.reasons,
                       "claims": [_claim_json(c) for c in claims]}, indent=2))
     if a.markdown:
