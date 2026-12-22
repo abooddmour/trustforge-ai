@@ -132,7 +132,7 @@ Runs fully offline. No cloud account or API key is needed.
 ```bash
 git clone https://github.com/abooddmour/trustforge-ai && cd trustforge-ai
 pip install -e ".[dev]"
-pytest                          # 50 tests (the Rego parity tests need `opa` on PATH)
+pytest                          # 55 tests, including property-based ones (Rego parity needs `opa` on PATH)
 python -m trustforge.cli samples --sha "$(git rev-parse HEAD)" --offline --markdown comment.md --trace trace.jsonl
 ```
 

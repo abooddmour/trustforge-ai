@@ -59,3 +59,6 @@
 - Project page in site/ with a Pages workflow that exits cleanly until Pages is enabled.
 - Repository settings (topics, Pages source, social preview image, private vulnerability reporting) cannot be changed from the work environment: owner steps.
 - No model calls and no Azure resources were used.
+- Supply chain: CI installs tools from `requirements/ci.txt` and `requirements/lint.txt`, pinned by hash (`--require-hashes`), then the package with `--no-deps`. Generated with `uv pip compile --universal --python-version 3.10 --generate-hashes`.
+- Added property-based tests (Hypothesis): the gate never passes a live claim, only verified high findings with bound evidence block, it fails closed without a SHA or on agent failure, the PR comment cannot carry a live @mention or break its code fences, and model replies never crash the parsers. 55 tests.
+- SECURITY.md now links the private reporting page and states disclosure timelines.

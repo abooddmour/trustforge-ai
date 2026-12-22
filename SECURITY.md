@@ -4,7 +4,7 @@ TrustForge AI is a security tool, so reports about its own weaknesses are especi
 
 ## Reporting a vulnerability
 
-Please report vulnerabilities privately through GitHub: open the **Security** tab of this repository and choose **Report a vulnerability**. Do not open a public issue for a security problem.
+Please report vulnerabilities privately through GitHub: open [this repository's security advisories](https://github.com/abooddmour/trustforge-ai/security/advisories/new) and choose **Report a vulnerability**. Do not open a public issue for a security problem. GitHub's guide to [privately reporting a vulnerability](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability) explains the steps.
 
 Useful details:
 
@@ -12,7 +12,7 @@ Useful details:
 - the smallest pull request, file or input that shows it;
 - the commit SHA you tested.
 
-You can expect a first answer within 7 days. Fixed issues are credited in the release notes unless you prefer otherwise.
+You can expect a first answer within 7 days and a fix or a plan within 30 days. Please allow up to 90 days before public disclosure. Fixed issues are credited in the release notes unless you prefer otherwise.
 
 ## Scope
 

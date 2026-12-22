@@ -8,6 +8,7 @@ Thanks for taking the time to look at TrustForge AI.
 git clone https://github.com/abooddmour/trustforge-ai && cd trustforge-ai
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]" ruff
+# CI installs the same tools from requirements/ci.txt, pinned by hash
 pytest          # the Rego parity tests also need `opa` on PATH
 ruff check .
 ```

@@ -41,7 +41,7 @@ def _context(root: Path, e, limit: int = 12000) -> str:
     """Whole-file context (bounded) so the model can trace data flow; falls back to the excerpt."""
     try:
         text = (root / e.file).read_text(errors="replace")
-    except Exception:  # noqa: BLE001 - provider failure means UNVERIFIED, never PASS
+    except Exception:  # noqa: BLE001 - unreadable file: fall back to the excerpt
         return e.excerpt
     return text[:limit] if len(text) > limit else text
 
