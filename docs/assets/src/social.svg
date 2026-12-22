@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0F1B2D"/><stop offset="1" stop-color="#0A1322"/></linearGradient>
+    <radialGradient id="glow" cx="0.85" cy="0.1" r="0.7"><stop offset="0" stop-color="#2DD4BF" stop-opacity="0.18"/><stop offset="1" stop-color="#2DD4BF" stop-opacity="0"/></radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#1C2A42" stroke-width="1"/></pattern>
+    <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B2B45"/><stop offset="1" stop-color="#0F1B2D"/></linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/><rect width="1280" height="640" fill="url(#grid)" opacity="0.55"/><rect width="1280" height="640" fill="url(#glow)"/>
+  <g transform="translate(80,74) scale(1.05)">
+    <path d="M60 6 L104 22 V58 C104 84 86 103 60 114 C34 103 16 84 16 58 V22 Z" fill="url(#sh)" stroke="#2DD4BF" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="45" y="27" width="30" height="72" rx="15" fill="#0A1322" stroke="#2A3B57" stroke-width="2"/>
+    <circle cx="60" cy="42" r="8.5" fill="#3FB68B"/><circle cx="60" cy="63" r="8.5" fill="#F2B544"/><circle cx="60" cy="84" r="8.5" fill="#E5484D"/>
+  </g>
+  <text x="222" y="150" font-family="Inter Display" font-weight="800" font-size="72" fill="#F4F7FB" letter-spacing="-1.5">TrustForge AI</text>
+  <text x="84" y="258" font-family="Inter Display" font-weight="700" font-size="44" fill="#F4F7FB">AI writes the code. Evidence decides</text>
+  <text x="84" y="312" font-family="Inter Display" font-weight="700" font-size="44" fill="#F4F7FB">whether it ships.</text>
+  <text x="84" y="362" font-family="Inter" font-weight="500" font-size="24" fill="#A9B6CA">Agents propose, a Challenger tries to refute, a fail-closed policy gate decides.</text>
+  <g font-family="Inter">
+    <rect x="84" y="410" width="340" height="132" rx="16" fill="#14223A" stroke="#26385A"/>
+    <text x="110" y="472" font-family="Inter Display" font-weight="800" font-size="46" fill="#F2B544">47 → 18</text>
+    <text x="110" y="512" font-size="20" font-weight="500" fill="#A9B6CA">false positives vs static scan</text>
+    <rect x="444" y="410" width="340" height="132" rx="16" fill="#14223A" stroke="#26385A"/>
+    <text x="470" y="472" font-family="Inter Display" font-weight="800" font-size="46" fill="#2DD4BF">62% → 78%</text>
+    <text x="470" y="512" font-size="20" font-weight="500" fill="#A9B6CA">precision vs static scan</text>
+    <rect x="804" y="410" width="392" height="132" rx="16" fill="#14223A" stroke="#26385A"/>
+    <text x="830" y="452" font-size="20" font-weight="600" fill="#DCE4EF">OWASP Benchmark for Python</text>
+    <text x="830" y="480" font-size="17" font-weight="500" fill="#A9B6CA">294 tests, mean of 3 runs, gpt-4.1-mini</text>
+    <text x="830" y="506" font-size="17" font-weight="500" fill="#A9B6CA">Trade-off: recall 61% → 51%</text>
+    <text x="830" y="530" font-size="17" font-weight="500" fill="#A9B6CA">Full results and limits in the README</text>
+  </g>
+  <text x="84" y="596" font-family="Inter" font-weight="600" font-size="20" fill="#7D8DA8">github.com/abooddmour/trustforge-ai</text>
+</svg>

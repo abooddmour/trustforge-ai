@@ -48,3 +48,14 @@
 - 2026-12-15: Device-code sign-in started failing for the owner's account (AADSTS530035, device unregistered, Azure CLI client) even with a minimal azure-identity test, so it is an account-side block, not project code. Added optional `TF_API_KEY_HEADER` to the compatible provider (Azure OpenAI v1 uses an `api-key` header) as a key-based fallback. Keys are only ever read from environment variables.
 - 2026-12-15: Added --env-file (outside the repo) to run_batch for key-based runs when device-code sign-in is blocked.
 - 2026-12-15: Pipeline measurement and the gpt-oss-120b comparison are paused. The owner chose to wait for the AADSTS530035 block to clear and retry one device code later. No further codes are generated until he is back. Not yet measured: the 'pipeline' variant (model finder in the production path); README numbers are unchanged.
+
+## 2026-12-22 — Launch polish
+- Fixed: CLI JSON and PR comment crashed on a claim with no evidence (model finder with no usable line). Regression test added.
+- Hardened: model endpoints must be http(s); an API key is never sent over plain http to a remote host; GitHub API client is https-only. Test added.
+- Lint: ruff config (E, F, W, I, B, UP, bandit S, BLE) and clean run; `samples/` excluded on purpose.
+- CI: actions pinned to commit SHAs, `persist-credentials: false`, Python 3.10 to 3.13 matrix, lint job; added CodeQL, OpenSSF Scorecard, Dependabot; PR workflow passes SHAs through env vars instead of inline expressions.
+- Docs: README rewritten (banner, badges, highlights, gate decision table, 3-run results first, updated limitations and roadmap, author), SECURITY.md, CONTRIBUTING.md, CHANGELOG.md, CITATION.cff, issue and PR templates; threat model brought in line with the gate (evidence-less claims force REVIEW) and extended.
+- Visuals: logo, banner, social preview image (docs/assets), new demo GIF with three real offline outcomes (REVIEW, PASS, BLOCK on missing scanner), generator in scripts/make_demo_gif.py.
+- Project page in site/ with a Pages workflow that exits cleanly until Pages is enabled.
+- Repository settings (topics, Pages source, social preview image, private vulnerability reporting) cannot be changed from the work environment: owner steps.
+- No model calls and no Azure resources were used.
