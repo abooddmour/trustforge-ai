@@ -1,5 +1,4 @@
 import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -7,7 +6,9 @@ import pytest
 from trustforge.challenger import challenge
 from trustforge.diff import changed_lines
 from trustforge.llm import FakeProvider
-from trustforge.models import ChallengeStatus as S, Claim, Decision as D, Evidence, Severity
+from trustforge.models import ChallengeStatus as S
+from trustforge.models import Claim, Evidence, Severity
+from trustforge.models import Decision as D
 from trustforge.orchestrator import review
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -109,7 +110,7 @@ def test_scanner_failure_fails_closed(tmp_path):
 
 
 def test_comment_escapes_hostile_content():
-    from trustforge.comment import render, MARKER
+    from trustforge.comment import MARKER, render
     from trustforge.models import Verdict
     ev = Evidence(SHA, "semgrep", "a|b.py", 1, 1, "x ```` y\n</details>\n@octocat")
     c = Claim("id|1", "sec", "title | @everyone\nnewline", "CWE-89", Severity.HIGH, (ev,), S.VERIFIED)
@@ -150,6 +151,7 @@ def test_sandbox_timeout(tmp_path):
 @needs_semgrep
 def test_trace_records_every_stage_with_sha(tmp_path):
     import json
+
     from trustforge.trace import Tracer
     root = mk(tmp_path, "import sqlite3\ndef q(conn, n):\n    return conn.execute(f\"SELECT * FROM t WHERE n='{n}'\")\n")
     out = tmp_path.parent / (tmp_path.name + "-trace.jsonl")
@@ -196,6 +198,28 @@ def test_finder_bad_line_or_failure_or_garbage_is_review_not_pass(tmp_path):
     assert find_candidates(root, ["app.py"], "a" * 40, FakeProvider({"Audit": "VERDICT: SAFE"})) == []
 
 
+def test_evidence_less_claim_is_reported_not_crashing(tmp_path, capsys):
+    """A model finder claim with no usable line has no evidence: CLI JSON and PR comment must still render."""
+    import json
+
+    from trustforge.cli import _claim_json
+    from trustforge.comment import render
+    from trustforge.models import Verdict
+    c = Claim("finder:app.py", "finder", "Model-reported CWE-78 in app.py (no usable line)", "CWE-78", Severity.MEDIUM)
+    assert _claim_json(c)["file"] is None and json.dumps(_claim_json(c))
+    md = render(Verdict(D.REVIEW, SHA, ("finder:app.py: evidence missing",)), [c])
+    assert "no evidence" in md and "REVIEW" in md
+
+
+def test_provider_rejects_unsafe_endpoints():
+    from trustforge.providers import OpenAICompatProvider
+    for url, key in (("file:///etc/passwd", None), ("ftp://x.example/v1", None), ("http://api.example.com/v1", "k")):
+        with pytest.raises(ValueError):
+            OpenAICompatProvider(url, "m", key)
+    OpenAICompatProvider("http://localhost:11434/v1", "m", "k")   # local model servers may use http
+    OpenAICompatProvider("https://api.example.com/v1", "m", "k")
+
+
 def test_finder_ignores_paths_outside_root(tmp_path):
     from trustforge.finder import find_candidates
     root = tmp_path / "r"; root.mkdir()
@@ -204,8 +228,10 @@ def test_finder_ignores_paths_outside_root(tmp_path):
 
 
 def test_openai_compat_provider_against_local_stub():
-    import json, threading
+    import json
+    import threading
     from http.server import BaseHTTPRequestHandler, HTTPServer
+
     from trustforge.providers import make_provider
     seen = {}
 
@@ -229,7 +255,8 @@ def test_openai_compat_provider_against_local_stub():
 
 def test_provider_config_errors_and_no_secret_in_error():
     import pytest
-    from trustforge.providers import make_provider, OpenAICompatProvider
+
+    from trustforge.providers import OpenAICompatProvider, make_provider
     with pytest.raises(ValueError):
         make_provider({"TF_PROVIDER": "openai", "TF_MODEL": "m"})          # key required
     with pytest.raises(ValueError):

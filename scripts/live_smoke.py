@@ -6,16 +6,15 @@ Auth: device-code sign-in by default (open the printed URL on any device, enter 
 Makes 2 model calls plus one agent-version create. Cost is a fraction of a cent (estimate).
 """
 import json
+import os
 import sys
 from pathlib import Path
-
-import os
 
 from azure.identity import DeviceCodeCredential, InteractiveBrowserCredential
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from trustforge.challenger import SYSTEM  # noqa: E402
-from trustforge.foundry import FoundryProvider  # noqa: E402
+from trustforge.challenger import SYSTEM
+from trustforge.foundry import FoundryProvider
 
 endpoint, deployment = sys.argv[1], sys.argv[2]
 p = FoundryProvider(endpoint, deployment, credential=(InteractiveBrowserCredential() if os.environ.get("TF_AUTH") == "browser" else DeviceCodeCredential(tenant_id=os.environ.get("TF_TENANT") or None)))

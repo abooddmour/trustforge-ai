@@ -11,5 +11,5 @@ if summary:
     Path(summary).write_text(body)
 try:
     print("comment", upsert_pr_comment(os.environ["GITHUB_REPOSITORY"], int(os.environ["PR_NUMBER"]), body, os.environ["GITHUB_TOKEN"]))
-except Exception as e:  # fork PRs get a read-only token: the job summary above still has the verdict
+except Exception as e:  # noqa: BLE001 - fork PRs get a read-only token: the job summary above still has the verdict
     print(f"could not post comment ({type(e).__name__}); verdict is in the job summary")

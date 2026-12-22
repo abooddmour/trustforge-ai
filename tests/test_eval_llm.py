@@ -1,10 +1,10 @@
-import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))
-import owasp_llm as E  # noqa: E402
-from trustforge.llm import FakeProvider  # noqa: E402
+import owasp_llm as E
+
+from trustforge.llm import FakeProvider
 
 
 def mk(tmp_path):

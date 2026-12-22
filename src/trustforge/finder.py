@@ -53,7 +53,7 @@ def find_candidates(root: Path, files: list[str], head_sha: str, llm: LLMProvide
         cid = f"finder:{rel}"
         try:
             reply = llm.complete(FINDER_SYSTEM, text[:MAX_CHARS], "Audit this file.")
-        except Exception:
+        except Exception:  # noqa: BLE001 - a failed finder still forces REVIEW
             out.append(Claim(cid, "finder", f"model finder failed on {rel}", None, Severity.MEDIUM, (), ChallengeStatus.UNVERIFIED))
             continue
         vuln, line, cwe = parse_finding(reply)

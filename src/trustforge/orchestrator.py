@@ -19,7 +19,7 @@ def review(root: Path, head_sha: str, diff: str | None, rules: Path, llm: LLMPro
         with tr.span("scan", tool="semgrep") as a:
             claims = run_semgrep(root, rules, head_sha, set(changed) if changed is not None else None)
             a["claims"] = len(claims)
-    except Exception:  # any scanner failure must fail closed
+    except Exception:  # noqa: BLE001 - any scanner failure must fail closed
         with tr.span("gate", reason="scanner failure") as a:
             v = policy.decide(head_sha, [], agents_ok=False)
             a["decision"] = v.decision.value

@@ -13,3 +13,22 @@ foundry = ["azure-ai-projects>=2.3.0", "azure-identity"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 140
+target-version = "py310"
+extend-exclude = ["samples"]  # deliberately vulnerable demo code, kept exactly as written
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "BLE", "RUF100"]
+ignore = [
+  "E501",   # long lines are allowed for readable tables and prompts
+  "E702",   # short statements on one line are used in a few compact spots
+  "S101",   # assert is how pytest works
+  "S603",   # subprocess calls use fixed argument lists, never a shell
+  "S607",   # semgrep/opa/pytest are resolved from PATH on purpose
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "E741", "B017"]
+"evals/*" = ["S311"]

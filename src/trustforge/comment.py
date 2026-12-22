@@ -28,9 +28,8 @@ def render(verdict: Verdict, claims: list[Claim]) -> str:
     if claims:
         out += ["| Status | Severity | CWE | Location | Finding |", "|---|---|---|---|---|"]
         for c in claims:
-            e = c.evidence[0]
-            out.append(f"| {c.status.value} | {c.severity.value} | {_cell(c.cwe or '-')} | "
-                       f"`{_cell(e.file)}:{e.line_start}` | {_cell(c.title)} |")
+            loc = f"`{_cell(c.evidence[0].file)}:{c.evidence[0].line_start}`" if c.evidence else "no evidence"
+            out.append(f"| {c.status.value} | {c.severity.value} | {_cell(c.cwe or '-')} | {loc} | {_cell(c.title)} |")
         out.append("")
         for c in claims:
             if c.evidence and c.evidence[0].excerpt:
@@ -43,10 +42,12 @@ def render(verdict: Verdict, claims: list[Claim]) -> str:
 
 
 def _api(method: str, url: str, token: str, body: dict | None = None):
-    req = urllib.request.Request(url, method=method, data=json.dumps(body).encode() if body else None,
-                                 headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
-                                          "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=30) as r:  # noqa: S310 (fixed https GitHub API host)
+    if not url.startswith("https://"):
+        raise ValueError("GitHub API URL must use https")
+    req = urllib.request.Request(  # noqa: S310 (https enforced above)
+        url, method=method, data=json.dumps(body).encode() if body else None,
+        headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as r:  # noqa: S310 (https enforced above)
         return json.load(r)
 
 

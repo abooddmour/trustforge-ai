@@ -30,7 +30,7 @@ def main(bench: Path, out: Path):
         spans[Path(r["path"]).stem].append({"cwe": r["extra"]["metadata"]["cwe"], "rule": r["check_id"].split(".")[-1],
                                             "line_start": r["start"]["line"], "line_end": r["end"]["line"]})
     per = defaultdict(lambda: dict(tp=0, fp=0, fn=0, tn=0))
-    for name, cat, real, cwe in (r[:4] for r in rows):
+    for name, cat, real, _cwe in (r[:4] for r in rows):
         if cat not in SCOPE:
             continue
         flagged = bool(hits[name] & SCOPE[cat])

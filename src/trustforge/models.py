@@ -19,7 +19,7 @@ class ChallengeStatus(str, Enum):
 
 
 class Decision(str, Enum):
-    PASS = "PASS"
+    PASS = "PASS"  # noqa: S105 (a verdict, not a password)
     REVIEW = "REVIEW"
     BLOCK = "BLOCK"
 

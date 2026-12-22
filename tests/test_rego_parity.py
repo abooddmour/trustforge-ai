@@ -7,7 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from trustforge.models import ChallengeStatus as S, Claim, Evidence, Severity as V
+from trustforge.models import ChallengeStatus as S
+from trustforge.models import Claim, Evidence
+from trustforge.models import Severity as V
 from trustforge.policy import decide
 
 REGO = Path(__file__).resolve().parents[1] / "policy" / "gate.rego"

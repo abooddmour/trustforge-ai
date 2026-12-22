@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import owasp_llm as E  # noqa: E402
+import owasp_llm as E
 
 VARIANTS = ["single", "trustforge2", "hybrid", "pipeline"]
 

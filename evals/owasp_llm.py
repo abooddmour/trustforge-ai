@@ -22,8 +22,10 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from trustforge.challenger import SYSTEM as CHALLENGER_SYSTEM, SYSTEM_V2, parse_verdict_v2  # noqa: E402
-import hashlib  # noqa: E402
+import hashlib
+
+from trustforge.challenger import SYSTEM as CHALLENGER_SYSTEM
+from trustforge.challenger import SYSTEM_V2, parse_verdict_v2
 
 CAT_NAMES = {"sqli": "SQL injection (CWE-89)", "cmdi": "OS command injection (CWE-78)", "codeinj": "code injection (CWE-94)",
              "deserialization": "insecure deserialization (CWE-502)", "hash": "weak hash algorithm (CWE-328)"}
@@ -55,7 +57,7 @@ def ask(llm, key, ckpt, system, untrusted, instruction, retries=6):
                     if CKPT_PATH:
                         CKPT_PATH.write_text(json.dumps(ckpt))
             return reply
-        except Exception as e:  # 429 / transient: back off
+        except Exception as e:  # noqa: BLE001 - 429 / transient: back off
             time.sleep(min(60, 5 * 2 ** i))
             last = e
     raise RuntimeError(f"giving up on {key}: {last}")
@@ -64,7 +66,7 @@ def ask(llm, key, ckpt, system, untrusted, instruction, retries=6):
 def context(code: str, a: int, b: int, pad=15) -> str:
     lines = code.splitlines()
     lo = max(0, a - 1 - pad)
-    return "\n".join(f"{i + 1}: {l}" for i, l in enumerate(lines[lo:b + pad], start=lo))[:6000]
+    return "\n".join(f"{i + 1}: {ln}" for i, ln in enumerate(lines[lo:b + pad], start=lo))[:6000]
 
 
 def split_of(name: str) -> str:
@@ -207,6 +209,7 @@ def main():
         llm = FakeProvider({"Judge": "VERIFIED"})
     else:
         import os
+
         from trustforge.providers import make_provider
         cred = None
         if (os.environ.get("TF_PROVIDER") or "foundry") == "foundry":

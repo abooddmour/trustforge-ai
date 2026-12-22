@@ -30,6 +30,12 @@ BASE_URLS = {
 
 class OpenAICompatProvider:
     def __init__(self, base_url: str, model: str, api_key: str | None = None, timeout: float = 120, retries: int = 4, key_header: str | None = None):
+        scheme, _, rest = base_url.partition("://")
+        host = rest.split("/", 1)[0].rsplit("@", 1)[-1].split(":", 1)[0].strip("[]").lower()
+        if scheme not in ("http", "https") or not host:
+            raise ValueError("TF_ENDPOINT must be an http(s) URL")
+        if api_key and scheme == "http" and host not in ("localhost", "127.0.0.1", "::1"):
+            raise ValueError("refusing to send an API key over plain http to a remote host; use https")
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.model, self.key, self.timeout, self.retries, self.key_header = model, api_key, timeout, retries, key_header
 
@@ -48,8 +54,8 @@ class OpenAICompatProvider:
         last: Exception | None = None
         for i in range(self.retries):
             try:
-                req = urllib.request.Request(self.url, data=body, headers=headers, method="POST")
-                with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                req = urllib.request.Request(self.url, data=body, headers=headers, method="POST")  # noqa: S310 (scheme checked in __init__)
+                with urllib.request.urlopen(req, timeout=self.timeout) as r:  # noqa: S310
                     return json.loads(r.read())["choices"][0]["message"]["content"] or ""
             except urllib.error.HTTPError as e:
                 last = e

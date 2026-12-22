@@ -1,5 +1,7 @@
-import pytest
-from trustforge.models import ChallengeStatus as S, Claim, Decision as D, Evidence, Severity as V
+from trustforge.models import ChallengeStatus as S
+from trustforge.models import Claim, Evidence
+from trustforge.models import Decision as D
+from trustforge.models import Severity as V
 from trustforge.policy import decide
 
 SHA = "a" * 40

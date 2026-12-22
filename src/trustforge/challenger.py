@@ -10,7 +10,8 @@ from dataclasses import replace
 from pathlib import Path
 
 from .llm import LLMProvider
-from .models import ChallengeStatus as S, Claim
+from .models import ChallengeStatus as S
+from .models import Claim
 
 SYSTEM = (
     "You are a skeptical security reviewer. Decide if the finding is a real vulnerability given the code excerpt. "
@@ -40,7 +41,7 @@ def _context(root: Path, e, limit: int = 12000) -> str:
     """Whole-file context (bounded) so the model can trace data flow; falls back to the excerpt."""
     try:
         text = (root / e.file).read_text(errors="replace")
-    except Exception:
+    except Exception:  # noqa: BLE001 - provider failure means UNVERIFIED, never PASS
         return e.excerpt
     return text[:limit] if len(text) > limit else text
 
@@ -61,7 +62,7 @@ def challenge(claims: list[Claim], root: Path, llm: LLMProvider, changed: dict[s
         try:
             reply = llm.complete(SYSTEM_V2, _context(root, e), f"Verify this finding: {c.title} ({c.cwe}), flagged lines {e.line_start}-{e.line_end}.")
             status = parse_verdict_v2(reply)
-        except Exception:
+        except Exception:  # noqa: BLE001 - provider failure means UNVERIFIED, never PASS
             status = S.UNVERIFIED  # fail closed: unknown stays UNVERIFIED -> REVIEW at the gate
         out.append(replace(c, status=status))
     return out

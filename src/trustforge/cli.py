@@ -6,8 +6,16 @@ import sys
 from pathlib import Path
 
 from .llm import FakeProvider
+from .models import Claim
 from .orchestrator import review
 from .trace import Tracer
+
+
+def _claim_json(c: Claim) -> dict:
+    """A claim may carry no evidence (e.g. a model finder that named no usable line); report it, never crash."""
+    e = c.evidence[0] if c.evidence else None
+    return {"id": c.id, "status": c.status.value, "cwe": c.cwe, "severity": c.severity.value,
+            "file": e.file if e else None, "line": e.line_start if e else None}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -27,6 +35,7 @@ def main(argv: list[str] | None = None) -> int:
         llm = FakeProvider()
     else:
         import os
+
         from .providers import make_provider
         cred = None
         if a.provider == "foundry" and os.environ.get("TF_TENANT"):
@@ -35,8 +44,7 @@ def main(argv: list[str] | None = None) -> int:
         llm = make_provider({**os.environ, "TF_PROVIDER": a.provider}, credential=cred)
     verdict, claims = review(a.root.resolve(), a.sha, a.diff.read_text() if a.diff else None, a.rules, llm, a.run_tests, Tracer(a.trace, a.sha) if a.trace else None, find=a.find)
     print(json.dumps({"decision": verdict.decision.value, "sha": verdict.commit_sha, "reasons": verdict.reasons,
-                      "claims": [{"id": c.id, "status": c.status.value, "cwe": c.cwe, "severity": c.severity.value,
-                                  "file": c.evidence[0].file, "line": c.evidence[0].line_start} for c in claims]}, indent=2))
+                      "claims": [_claim_json(c) for c in claims]}, indent=2))
     if a.markdown:
         from .comment import render
         a.markdown.write_text(render(verdict, claims))
