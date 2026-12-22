@@ -220,6 +220,7 @@ footer{padding:56px 0 72px;border-top:1px solid #1A2840}
       <li>Findings come from a small hand-written rule set, so recall is bounded by it. All five SQL injection cases in the benchmark were missed by the rules.</li>
       <li>The GitHub workflow runs without a model, so its findings stay unverified and the verdict is REVIEW.</li>
       <li>The test sandbox is process-level containment, not a security boundary. Run it inside an ephemeral CI runner.</li>
+      <li>A model's REJECTED verdict is trusted, so a pull request that talks the Challenger's model into rejecting a real finding can still pass. A stricter mode is on the roadmap.</li>
       <li>Python only, one benchmark, one model. The provider layer also supports OpenAI, Gemini, Ollama and any compatible server, tested against a local stub only.</li>
     </ul>
   </section>

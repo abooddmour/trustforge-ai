@@ -191,6 +191,7 @@ The full table, with the test behind each line, is in the [threat model](docs/TH
 - The GitHub workflow runs without a model: findings stay UNVERIFIED and the verdict is REVIEW. The model-backed Challenger was run through the benchmark harness.
 - The model finder (`--find`) in the production pipeline has not been benchmarked yet.
 - Tracing is local JSON lines, not Foundry portal or Application Insights tracing.
+- A model's REJECTED verdict is trusted: a pull request that talks the Challenger's model into rejecting a real finding can reach PASS. See the [threat model](docs/THREAT_MODEL.md).
 - The test sandbox is process-level containment only, not a security boundary. Run it inside an ephemeral CI runner.
 - Python only, one benchmark, one model, 3 runs.
 
@@ -200,6 +201,7 @@ The full table, with the test behind each line, is in the [threat model](docs/TH
 - [x] Challenger with data-flow tracing, measured on the OWASP Benchmark (3 runs)
 - [x] Pluggable providers and an optional model finder
 - [ ] Benchmark the model finder in the production path
+- [ ] A stricter mode where a model alone can never reject a high-severity finding
 - [ ] A model-backed GitHub workflow
 - [ ] More languages, categories and models
 
