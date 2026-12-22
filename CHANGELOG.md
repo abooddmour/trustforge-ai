@@ -15,7 +15,9 @@ First public release.
 - Optional model finder (`--find`) with severity capped at medium.
 - OWASP Benchmark for Python harness and results (static, single agent, TrustForge v1 and v2, hybrid; 3 runs).
 - Local JSON-lines tracing.
-- Project page, threat model, security policy, contribution guide.
+- Project page, threat model, security policy, contribution guide, provenance record.
+- Installable package: `pip install` gives a `trustforge` command, with the Semgrep rules shipped inside the package.
+- Release workflow: each published release gets the wheel, the source archive, an SPDX SBOM and SHA-256 checksums, with signed build-provenance and SBOM attestations.
 
 ### Fixed
 - The CLI output and the PR comment no longer fail on a claim without evidence (for example, a model finder answer with no usable line).

@@ -1,9 +1,14 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "trustforge-ai"
 version = "0.1.0"
 description = "Evidence-bound multi-agent gate for AI-generated pull requests"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Abdel Rahman Wasfi Fawwaz Aldhmour" }]
 readme = "README.md"
 keywords = ["application-security", "code-review", "llm-agents", "prompt-injection", "policy-as-code", "semgrep", "opa"]
@@ -13,7 +18,6 @@ classifiers = [
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
-  "License :: OSI Approved :: MIT License",
   "Topic :: Security",
   "Topic :: Software Development :: Quality Assurance",
 ]
@@ -30,6 +34,9 @@ trustforge = "trustforge.cli:main"
 [project.optional-dependencies]
 dev = ["pytest>=8", "semgrep>=1.100", "hypothesis>=6"]
 foundry = ["azure-ai-projects>=2.3.0", "azure-identity"]
+
+[tool.setuptools.package-data]
+trustforge = ["rules/*.yml"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

@@ -180,7 +180,7 @@ The full table, with the test behind each line, is in the [threat model](docs/TH
 |---|---|
 | [`src/trustforge/`](src/trustforge/) | contracts, orchestrator, scanner, Challenger, model finder, sandboxed test agent, gate, providers, tracing |
 | [`policy/gate.rego`](policy/gate.rego) | the same gate in Rego (OPA) |
-| [`rules/`](rules/) | Semgrep rules used by the Security Reviewer |
+| [`src/trustforge/rules/`](src/trustforge/rules/) | Semgrep rules used by the Security Reviewer (shipped inside the package) |
 | [`evals/`](evals/) | benchmark harness and raw results |
 | [`site/`](site/) | the project page |
 | [`docs/`](docs/) | [build plan](docs/PLAN.md), [threat model](docs/THREAT_MODEL.md), [Azure setup](docs/AZURE_SETUP.md), [tracing notes](docs/TRACING_PLAN.md), [work log](docs/WORKLOG.md) |
@@ -214,6 +214,6 @@ TrustForge AI is my final project for the Founderz x Microsoft **Agent Architect
 
 ## License
 
-Copyright (c) 2026 Abdel Rahman Wasfi Fawwaz Aldhmour. Released under the [MIT License](LICENSE). If you use this work, please cite it ([CITATION.cff](CITATION.cff)).
+Copyright (c) 2026 Abdel Rahman Wasfi Fawwaz Aldhmour. Released under the [MIT License](LICENSE). If you use this work, please cite it ([CITATION.cff](CITATION.cff)). The records that show authorship are listed in [PROVENANCE.md](PROVENANCE.md).
 
 The OWASP Benchmark for Python is GPL-3.0 and is not part of this repository. Built on [Semgrep](https://semgrep.dev/), [Open Policy Agent](https://www.openpolicyagent.org/) and Microsoft Foundry.

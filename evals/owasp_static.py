@@ -12,7 +12,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-RULES = Path(__file__).resolve().parents[1] / "rules" / "python-security.yml"
+RULES = Path(__file__).resolve().parents[1] / "src" / "trustforge" / "rules" / "python-security.yml"
 # benchmark category -> (benchmark CWE label, accepted rule CWEs)
 SCOPE = {"sqli": {"CWE-89"}, "cmdi": {"CWE-78"}, "codeinj": {"CWE-94", "CWE-95"},
          "deserialization": {"CWE-502"}, "hash": {"CWE-327", "CWE-328"}}

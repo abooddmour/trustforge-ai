@@ -39,3 +39,21 @@ jobs:
       - run: pip install --require-hashes -r requirements/ci.txt
       - run: pip install --no-deps -e .
       - run: pytest -q -rs
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes -r requirements/release.txt
+      - run: python -m build
+      - name: Install the wheel in a clean environment and run the CLI
+        run: |
+          python -m venv /tmp/wheel-env
+          /tmp/wheel-env/bin/pip install --require-hashes -r requirements/ci.txt
+          /tmp/wheel-env/bin/pip install --no-deps dist/*.whl
+          cd /tmp && PATH=/tmp/wheel-env/bin:$PATH trustforge "$GITHUB_WORKSPACE/samples" --sha "$GITHUB_SHA" --offline > verdict.json || code=$?
+          test "${code:-0}" = "1" && grep -q '"decision": "REVIEW"' verdict.json

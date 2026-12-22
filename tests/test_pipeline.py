@@ -12,7 +12,7 @@ from trustforge.models import Decision as D
 from trustforge.orchestrator import review
 
 ROOT = Path(__file__).resolve().parents[1]
-RULES = ROOT / "rules" / "python-security.yml"
+RULES = ROOT / "src" / "trustforge" / "rules" / "python-security.yml"
 SHA = "c" * 40
 needs_semgrep = pytest.mark.skipif(shutil.which("semgrep") is None, reason="semgrep not installed")
 

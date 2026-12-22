@@ -23,7 +23,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("root", type=Path)
     ap.add_argument("--sha", required=True)
     ap.add_argument("--diff", type=Path, help="unified diff of the PR (limits findings to changed lines)")
-    ap.add_argument("--rules", type=Path, default=Path(__file__).resolve().parents[2] / "rules" / "python-security.yml")
+    ap.add_argument("--rules", type=Path, default=Path(__file__).resolve().parent / "rules" / "python-security.yml")
     ap.add_argument("--offline", action="store_true", help="use the deterministic fake LLM (all claims stay UNVERIFIED)")
     ap.add_argument("--run-tests", action="store_true", help="run the project tests in the sandbox (use only in ephemeral CI)")
     ap.add_argument("--trace", type=Path, help="append one JSON line per pipeline span to this file")
