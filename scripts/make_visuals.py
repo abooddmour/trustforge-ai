@@ -1,7 +1,10 @@
 """Generate the TrustForge visuals in the signal-box look (paper, ink, signal lamps).
 Fonts: Barlow Condensed, Atkinson Hyperlegible, JetBrains Mono (installed locally from the site's WOFF2 files).
 Usage: python scripts/make_visuals.py . <slides_out_dir>   (install the three fonts from site/assets/fonts first)"""
-import sys, os, cairosvg
+import os
+import sys
+
+import cairosvg
 from PIL import Image
 
 REPO, LI = sys.argv[1], sys.argv[2]
@@ -138,7 +141,8 @@ S.append(frame(8, lines(72, 330, ["Prompts help.", "Engineering makes", "agents 
     + T(540, 1086, "github.com/abooddmour/trustforge-ai", 40, fill=INK, fam=M, w=400, anchor="middle"), dark=True))
 os.makedirs(LI, exist_ok=True)
 for f in os.listdir(LI):
-    if f.startswith("slide-") and f.endswith(".png"): os.remove(os.path.join(LI, f))
+    if f.startswith("slide-") and f.endswith(".png"):
+        os.remove(os.path.join(LI, f))
 paths = []
 for i, s in enumerate(S, 1):
     p = f"{LI}/slide-{i:02d}.png"; png(s, p, W); paths.append(p)
