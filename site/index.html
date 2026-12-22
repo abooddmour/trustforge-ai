@@ -3,293 +3,507 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TrustForge AI: an evidence-bound gate for AI-generated pull requests</title>
-<meta name="description" content="Agents propose findings, an independent Challenger tries to refute them, and a fail-closed policy gate decides PASS, REVIEW or BLOCK. Measured on the OWASP Benchmark for Python.">
+<title>TrustForge AI: a fail-closed gate for AI-written pull requests</title>
+<meta name="description" content="Every finding must point at a real line in a real commit, or a human looks. An evidence-bound, fail-closed gate for AI-written pull requests, measured on the OWASP Benchmark for Python.">
+<meta name="theme-color" content="#E8EBE3">
 <meta property="og:title" content="TrustForge AI">
-<meta property="og:description" content="An evidence-bound, multi-agent gate for AI-generated pull requests. Code decides, not a model.">
+<meta property="og:description" content="The signal stays red until the evidence says otherwise. An evidence-bound, fail-closed gate for AI-written pull requests.">
 <meta property="og:image" content="https://abooddmour.github.io/trustforge-ai/assets/social-preview.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/barlow-condensed-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/barlow-condensed-500-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/atkinson-hyperlegible-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:"Barlow Condensed";font-weight:500;font-display:swap;src:url("assets/fonts/barlow-condensed-500-latin.woff2") format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url("assets/fonts/barlow-condensed-700-latin.woff2") format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:400;font-display:swap;src:url("assets/fonts/atkinson-hyperlegible-400-latin.woff2") format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:700;font-display:swap;src:url("assets/fonts/atkinson-hyperlegible-700-latin.woff2") format("woff2")}
+@font-face{font-family:"Barlow Fallback";src:local("Arial"),local("Helvetica"),local("Liberation Sans"),local("Roboto");size-adjust:68%;ascent-override:100%;descent-override:20%;line-gap-override:0%}
+@font-face{font-family:"JetBrains Mono";font-weight:400;font-display:swap;src:url("assets/fonts/jetbrains-mono-400-latin.woff2") format("woff2")}
+
 :root{
-  --ink:#0F1B2D; --deep:#0A1322; --panel:#14223A; --line:#26385A;
-  --text:#EEF2F7; --muted:#A9B6CA; --faint:#7D8DA8;
-  --teal:#2DD4BF; --pass:#3FB68B; --review:#F2B544; --block:#E5484D;
-  --display:"Bricolage Grotesque", "Inter", system-ui, sans-serif;
-  --mono:"JetBrains Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+  --paper:#E8EBE3; --plate:#DADFD3; --plate-2:#C9CFC0; --rule:#A9B1A2;
+  --ink:#14201B; --ink-2:#3B4842; --ink-3:#56625B;
+  --danger:#B3241B; --caution:#8A5300; --clear:#1B6B3E;
+  --lamp-red:#E0362A; --lamp-amber:#F0A800; --lamp-green:#22B35E; --lamp-off:#2A332E;
+  --display:"Barlow Condensed","Barlow Fallback",sans-serif;
+  --body:"Atkinson Hyperlegible",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,monospace;
+  --ease:cubic-bezier(.16,1,.3,1);
 }
 *{box-sizing:border-box}
-html{background:var(--ink);color:var(--text);font:400 18px/1.6 var(--display);-webkit-font-smoothing:antialiased}
+html{background:var(--paper);color:var(--ink);font:400 112.5%/1.6 var(--body);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 body{margin:0}
-a{color:var(--teal);text-underline-offset:3px}
-a:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-offset:3px;border-radius:6px}
-.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
-header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
-.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:20px;color:var(--text);text-decoration:none}
+::selection{background:var(--ink);color:var(--paper)}
+a{color:var(--ink);text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:var(--danger)}
+a:hover{text-decoration-color:var(--ink)}
+:focus-visible{outline:3px solid var(--danger);outline-offset:3px}
+.box :focus-visible,footer :focus-visible{outline-color:var(--lamp-amber)}
+code,pre,.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+.skip{position:absolute;left:-9999px;top:8px;background:var(--ink);color:var(--paper);padding:8px 14px;z-index:9}
+.skip:focus{left:8px}
+
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0;border-bottom:2px solid var(--ink)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:700 26px/1 var(--display);letter-spacing:.01em;text-transform:uppercase}
 .brand img{width:34px;height:34px}
-nav a{color:var(--muted);text-decoration:none;margin-left:22px;font-size:16px}
-nav a:hover{color:var(--text)}
+.top nav{display:flex;gap:22px;flex-wrap:wrap}
+.top nav a{font:500 19px/1 var(--display);text-transform:uppercase;letter-spacing:.04em;text-decoration:none}
+.top nav a:hover{text-decoration:underline;text-decoration-color:var(--danger)}
 
 /* hero */
-.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:start;padding:48px 0 72px}
-h1{font-size:clamp(40px,5.2vw,68px);line-height:1.02;letter-spacing:-.02em;margin:0 0 22px;font-weight:800;max-width:14ch}
-.lede{color:var(--muted);font-size:20px;max-width:46ch;margin:0 0 30px}
-.cta{display:flex;flex-wrap:wrap;gap:12px}
-.btn{display:inline-block;padding:12px 18px;border-radius:10px;font-weight:600;font-size:16px;text-decoration:none}
-.btn.primary{background:var(--teal);color:var(--deep)}
-.btn.ghost{border:1px solid var(--line);color:var(--text)}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:56px;align-items:start;padding:64px 0 72px}
+h1{font:700 clamp(46px,7.2vw,92px)/.92 var(--display);text-transform:uppercase;letter-spacing:-.01em;margin:0 0 26px;text-wrap:balance}
+h1 .red{color:var(--danger)}
+.lede{font-size:21px;line-height:1.55;max-width:34ch;margin:0 0 30px;color:var(--ink-2)}
+.ctas{display:flex;gap:14px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;font:700 20px/1 var(--display);text-transform:uppercase;letter-spacing:.04em;text-decoration:none;border:2px solid var(--ink);border-radius:4px;transition:background .25s var(--ease),color .25s var(--ease)}
+.btn.solid{background:var(--ink);color:var(--paper)}
+.btn.solid:hover{background:var(--danger);border-color:var(--danger)}
+.btn.line:hover{background:var(--ink);color:var(--paper)}
+.facts{display:grid;grid-template-columns:repeat(3,max-content);gap:28px;margin:38px 0 0;padding:0;list-style:none;font-size:15px;color:var(--ink-2)}
+.facts b{display:block;font:700 30px/1 var(--display);color:var(--ink);letter-spacing:.01em}
 
-/* the gate: the one bold element */
-.gate{background:var(--deep);border:1px solid var(--line);border-radius:18px;padding:22px;position:relative}
-.gate h2{font-size:16px;font-weight:600;color:var(--muted);margin:0 0 14px}
-.picker{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}
-.picker button{font:600 14px/1.3 var(--display);text-align:left;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
-.picker button[aria-pressed="true"]{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
-.stages{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.stage{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:baseline;padding:10px 12px;border-radius:10px;background:#0E192B;border:1px solid transparent;opacity:.35;transition:opacity .25s,border-color .25s}
-.stage.on{opacity:1;border-color:var(--line)}
-.stage b{font:700 13px var(--mono);color:var(--faint)}
-.stage span{font:400 14px/1.45 var(--mono);color:var(--text)}
-.verdict{display:flex;align-items:center;gap:16px;margin-top:16px;padding:14px 16px;border-radius:12px;background:var(--panel)}
-.light{display:flex;flex-direction:column;gap:6px;padding:8px 7px;border-radius:20px;background:var(--deep);border:1px solid var(--line)}
-.light i{width:16px;height:16px;border-radius:50%;background:#22304A;transition:background .3s,box-shadow .3s}
-.light i.pass.lit{background:var(--pass);box-shadow:0 0 14px var(--pass)}
-.light i.review.lit{background:var(--review);box-shadow:0 0 14px var(--review)}
-.light i.block.lit{background:var(--block);box-shadow:0 0 14px var(--block)}
-.verdict strong{font:800 26px var(--display);letter-spacing:.01em}
-.verdict p{margin:2px 0 0;color:var(--muted);font-size:14px;line-height:1.45}
-.note{font-size:13px;color:var(--faint);margin:12px 0 0}
+/* the signal box */
+.box{border:0;background:var(--ink);color:var(--paper);border-radius:6px;padding:26px 26px 22px;box-shadow:0 18px 40px -18px rgba(20,32,27,.55)}
+.box-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid #3a4741;padding-bottom:12px;margin-bottom:20px}
+.box-head h2{font:700 22px/1 var(--display);text-transform:uppercase;letter-spacing:.06em;margin:0}
+.box-head span{font:400 13px/1.2 var(--mono);color:#B9C2BC}
+.panel{display:grid;grid-template-columns:96px 1fr;gap:22px;align-items:start}
+.head-signal{background:#0B110E;border-radius:48px;padding:14px 0;display:grid;gap:12px;justify-items:center;border:2px solid #34413b}
+.lamp{width:52px;height:52px;border-radius:50%;background:var(--lamp-off);box-shadow:inset 0 3px 6px rgba(0,0,0,.6);transition:background .5s var(--ease),box-shadow .5s var(--ease)}
+.lamp.on.r{background:var(--lamp-red);box-shadow:0 8px 20px -4px rgba(224,54,42,.6),inset 0 -4px 8px rgba(0,0,0,.25)}
+.lamp.on.a{background:var(--lamp-amber);box-shadow:0 8px 20px -4px rgba(240,168,0,.55),inset 0 -4px 8px rgba(0,0,0,.2)}
+.lamp.on.g{background:var(--lamp-green);box-shadow:0 8px 20px -4px rgba(34,179,94,.55),inset 0 -4px 8px rgba(0,0,0,.2)}
+.aspect{font:700 58px/1 var(--display);letter-spacing:.02em;margin:2px 0 6px}
+.aspect.pass{color:#6BE39B}.aspect.review{color:#FFC94D}.aspect.block{color:#FF7A6E}
+.why{font-size:15.5px;line-height:1.5;color:#D8DED9;margin:0 0 14px;min-height:3em}
+.aspect:empty::before{content:"\2026"}
+.describer{list-style:none;margin:0;padding:12px 14px;background:#0B110E;border-radius:4px;font:400 13.5px/1.55 var(--mono);color:#CFD8D2;min-height:12.5em}
+.describer li{display:grid;grid-template-columns:84px 1fr;gap:10px;opacity:0;transform:translateY(4px);transition:opacity .45s var(--ease),transform .45s var(--ease)}
+.describer li.in{opacity:1;transform:none}
+.describer li b{color:#8FA39A;font-weight:400;text-transform:uppercase;letter-spacing:.06em}
+.levers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:20px}
+.lever{appearance:none;border:0;background:#26302B;color:var(--paper);border-radius:4px;padding:10px 6px 9px;cursor:pointer;text-align:center;font:500 14px/1.15 var(--display);text-transform:uppercase;letter-spacing:.03em;transition:background .25s var(--ease),transform .25s var(--ease)}
+.lever .n{display:block;font:700 22px/1 var(--display);margin-bottom:4px;color:#8FA39A}
+.lever:hover{background:#34413B}
+.lever[aria-pressed="true"]{background:var(--paper);color:var(--ink);transform:translateY(-3px)}
+.lever[aria-pressed="true"] .n{color:var(--danger)}
+.box-foot{margin:14px 0 0;font-size:13.5px;color:#B9C2BC}
 
-section{padding:72px 0;border-top:1px solid #1A2840}
-h2.sec{font-size:clamp(28px,3.2vw,40px);line-height:1.1;letter-spacing:-.01em;margin:0 0 14px;max-width:22ch}
-.sub{color:var(--muted);max-width:62ch;margin:0 0 36px}
+/* sections */
+section{padding:80px 0;border-top:2px solid var(--ink)}
+main > section + section{content-visibility:auto;contain-intrinsic-size:auto 900px}
+.table-scroll{overflow-x:auto}
+.sec-head{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px;align-items:end;margin-bottom:44px}
+h2.big{font:700 clamp(36px,5vw,62px)/.95 var(--display);text-transform:uppercase;margin:0;text-wrap:balance}
+.sec-head p{margin:0;color:var(--ink-2);max-width:56ch}
+h3{font:700 26px/1.05 var(--display);text-transform:uppercase;letter-spacing:.02em;margin:0 0 10px}
 
-.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
-.rules h3{font-size:22px;margin:0 0 8px}
-.rules p{color:var(--muted);margin:0;font-size:16px}
-.rules div{border-left:3px solid var(--teal);padding-left:18px}
+/* track diagram */
+.track{position:relative;margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0}
+.track::before{content:"";position:absolute;left:0;right:0;top:27px;height:6px;background:var(--ink);border-radius:3px}
+.stop{position:relative;padding:0 18px 0 0}
+.stop .post{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;width:60px;height:60px;border-radius:50%;background:var(--paper);border:4px solid var(--ink);font:700 24px/1 var(--display)}
+.stop.gate .post{background:var(--danger);border-color:var(--danger);color:var(--paper)}
+.stop h3{margin-top:18px}
+.stop p{margin:0;font-size:16.5px;color:var(--ink-2)}
+.parity{margin:40px 0 0;padding:18px 22px;background:var(--plate);border:2px solid var(--ink);border-radius:4px;max-width:78ch}
 
-.flow{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
-.flow li{counter-increment:s;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
-.flow li::before{content:counter(s);display:block;font:700 13px var(--mono);color:var(--teal);margin-bottom:6px}
-.flow h3{font-size:17px;margin:0 0 6px}
-.flow p{font-size:14px;color:var(--muted);margin:0;line-height:1.45}
+/* rule book */
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:2px solid var(--ink);border-radius:4px;overflow:hidden}
+.rule{padding:28px 26px 30px;background:var(--plate)}
+.rule + .rule{border-left:2px solid var(--ink)}
+.rule h3 .rn{color:var(--danger);margin-right:.35em}
+.rule p{margin:0;color:var(--ink-2);font-size:17px}
 
-.results{display:grid;grid-template-columns:1.2fr 1fr;gap:48px;align-items:start}
-.bars{display:grid;gap:14px}
-.bar{display:grid;grid-template-columns:150px 1fr 64px;gap:12px;align-items:center;font-size:15px}
-.bar .track{height:14px;border-radius:7px;background:#16243C;overflow:hidden}
-.bar .fill{height:100%;border-radius:7px;background:var(--faint);width:var(--w)}
-.bar.tf .fill{background:var(--teal)}
-.bar .val{font:700 15px var(--mono);text-align:right}
-.bars h3{font-size:16px;color:var(--muted);font-weight:600;margin:12px 0 2px}
-.honest{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
-.honest h3{margin:0 0 10px;font-size:20px}
-.honest ul{margin:0;padding-left:20px;color:var(--muted);font-size:16px}
-.honest li{margin-bottom:8px}
-table{width:100%;border-collapse:collapse;font-size:15px;margin-top:28px}
-th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #1E2D47}
-th{color:var(--muted);font-weight:600}
-td.num{font-family:var(--mono);white-space:nowrap}
+/* results */
+.cert{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:48px;align-items:start}
+.bars{margin:0;padding:0;list-style:none;display:grid;gap:22px}
+.bar-row .label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:7px}
+.bar-row .label span{font:700 20px/1.1 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.bar-row .label small{font-size:14px;color:var(--ink-3)}
+.meter{display:grid;gap:5px}
+.meter div{display:grid;grid-template-columns:86px 1fr 64px;align-items:center;gap:10px;font-size:14px;color:var(--ink-2)}
+.meter i{display:block;height:12px;background:var(--plate-2);border-radius:2px;position:relative;overflow:hidden}
+.meter i::after{content:"";position:absolute;inset:0;width:var(--w);background:var(--ink);transform-origin:left;transform:scaleX(var(--s,1));transition:transform 1.1s var(--ease)}
+.meter .fp i::after{background:var(--danger)}
+.meter .num{text-align:right;color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+caption{text-align:left;font:700 20px/1.2 var(--display);text-transform:uppercase;letter-spacing:.03em;margin-bottom:10px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--rule);text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+thead th{font:700 15px/1.2 var(--display);text-transform:uppercase;letter-spacing:.06em;border-bottom:2px solid var(--ink)}
+td.num{white-space:nowrap}
+.tradeoffs{margin:28px 0 0;padding:20px 22px;border:2px solid var(--ink);border-radius:4px;background:var(--plate)}
+.tradeoffs ul{margin:8px 0 0;padding-left:20px}
+.tradeoffs li{margin:6px 0;color:var(--ink-2);font-size:16.5px}
+.note{font-size:14.5px;color:var(--ink-3);margin-top:16px}
 
-.limits{columns:2;column-gap:48px;color:var(--muted);font-size:16px;padding-left:20px;margin:0}
-.limits li{margin-bottom:10px;break-inside:avoid}
+/* providers */
+.lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:2px solid var(--ink)}
+.lane{padding:24px 22px 26px 0}
+.lane + .lane{padding-left:22px;border-left:1px solid var(--rule)}
+.lane h3 small{display:block;font:700 15px/1.2 var(--display);letter-spacing:.06em;margin-top:4px}
+.lane.local h3 small{color:var(--clear)}.lane.cloud h3 small{color:var(--caution)}.lane.none h3 small{color:var(--ink-3)}
+.lane p{margin:0 0 10px;font-size:16.5px;color:var(--ink-2)}
+.lane code{font-size:14px;background:var(--plate);padding:1px 5px;border-radius:3px;color:var(--ink)}
 
-footer{padding:56px 0 72px;border-top:1px solid #1A2840}
-.author{display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px;align-items:end}
-.author h2{margin:0 0 6px;font-size:28px}
-.author p{margin:0;color:var(--muted);max-width:60ch}
-.small{font-size:13px;color:var(--faint);margin-top:28px}
+/* use it */
+.use{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+pre{margin:0;background:var(--ink);color:#E9EEE9;padding:20px 22px;border-radius:4px;overflow-x:auto;font-size:14px;line-height:1.6}
+pre .c{color:#93A69C}
+.use h3{font-size:22px}
+.use p{color:var(--ink-2);font-size:16.5px}
 
-@media (max-width:900px){
-  .hero,.results{grid-template-columns:1fr}
-  .rules{grid-template-columns:1fr}
-  .flow{grid-template-columns:1fr 1fr}
-  .limits{columns:1}
-  nav{display:none}
+/* limits */
+.limits{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}
+.limits li{padding:16px 0 16px 34px;border-bottom:1px solid var(--rule);position:relative;color:var(--ink-2);font-size:17px}
+.limits li::before{content:"";position:absolute;left:0;top:22px;width:16px;height:16px;border-radius:50%;background:var(--lamp-amber);box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--ink)}
+
+/* footer */
+footer{background:var(--ink);color:var(--paper);padding:56px 0 40px;margin-top:0}
+footer .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:40px}
+footer h2{font:700 34px/1 var(--display);text-transform:uppercase;margin:0 0 12px}
+footer p{color:#C9D1CC;margin:0 0 10px;max-width:56ch}
+footer a{color:var(--paper);text-decoration-color:var(--lamp-red)}
+footer .links{display:grid;gap:10px;align-content:start;font:700 20px/1 var(--display);text-transform:uppercase;letter-spacing:.04em}
+footer small{display:block;grid-column:1/-1;border-top:1px solid #3a4741;padding-top:18px;color:#A9B4AE;font-size:13.5px}
+
+@media (max-width:980px){
+  .hero{grid-template-columns:minmax(0,1fr);gap:40px;padding-top:44px}
+  .sec-head,.cert,.use{grid-template-columns:minmax(0,1fr);gap:20px}
+  .track{grid-template-columns:1fr;gap:26px}
+  .track::before{left:27px;right:auto;top:0;bottom:0;width:6px;height:auto}
+  .stop{display:grid;grid-template-columns:60px 1fr;gap:18px;padding:0}
+  .stop h3{margin-top:4px}
+  .rules,.lanes{grid-template-columns:1fr}
+  .rule + .rule{border-left:0;border-top:2px solid var(--ink)}
+  .lane + .lane{padding-left:0;border-left:0;border-top:1px solid var(--rule)}
+  .limits{grid-template-columns:1fr}
+  footer .wrap{grid-template-columns:1fr}
 }
-@media (max-width:520px){
-  .picker{grid-template-columns:1fr}
-  .flow{grid-template-columns:1fr}
-  .bar{grid-template-columns:110px 1fr 58px;font-size:14px}
-  .stage{grid-template-columns:1fr}
+@media (max-width:560px){
+  html{font-size:17px}
+  .top nav{display:none}
+  .panel{grid-template-columns:70px minmax(0,1fr);gap:16px}
+  .why{min-height:4.5em}
+  .describer{min-height:15em}
+  .describer li{grid-template-columns:minmax(0,1fr);gap:0;overflow-wrap:anywhere;margin-bottom:4px}
+  .lamp{width:40px;height:40px}
+  .aspect{font-size:46px}
+  .levers{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  .lever{font-size:12px;padding:9px 2px 8px}
+  .facts{gap:18px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .facts b{font-size:24px}
+  section{padding:60px 0}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:0s!important;animation:none!important}
+  .describer li{opacity:1;transform:none}
+}
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="#"><img src="assets/logo.svg" alt="">TrustForge AI</a>
-    <nav aria-label="Sections"><a href="#how">How it works</a><a href="#results">Results</a><a href="#limits">Limits</a><a href="https://github.com/abooddmour/trustforge-ai">GitHub</a></nav>
+    <a class="brand" href="./"><img src="assets/mark.svg" alt="" width="34" height="34">TrustForge AI</a>
+    <nav aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#results">Results</a>
+      <a href="#use">Use it</a>
+      <a href="https://github.com/abooddmour/trustforge-ai">GitHub</a>
+    </nav>
   </header>
+</div>
 
-  <main>
+<main id="main">
+<div class="wrap">
   <div class="hero">
     <div>
-      <h1>AI writes the code. Evidence decides whether it ships.</h1>
-      <p class="lede">TrustForge is a gate for AI-generated pull requests. Agents propose findings, an independent Challenger tries to refute them, and a deterministic, fail-closed policy gate decides PASS, REVIEW or BLOCK. A human still merges.</p>
-      <div class="cta">
-        <a class="btn primary" href="https://github.com/abooddmour/trustforge-ai">View the code on GitHub</a>
-        <a class="btn ghost" href="#results">See the benchmark</a>
+      <h1>The signal stays <span class="red">red</span> until the evidence says otherwise.</h1>
+      <p class="lede">TrustForge AI checks pull requests written by AI coding tools. Every finding must point at a real line in a real commit, an independent Challenger tries to knock it down, and plain code, not a model, decides PASS, REVIEW or BLOCK.</p>
+      <div class="ctas">
+        <a class="btn solid" href="https://github.com/abooddmour/trustforge-ai">View the code</a>
+        <a class="btn line" href="#results">See the benchmark</a>
       </div>
+      <ul class="facts" aria-label="Key facts">
+        <li><b>3 runs</b>OWASP Benchmark, 294 cases</li>
+        <li><b>72 tests</b>including property-based</li>
+        <li><b>Offline</b>no key, no account</li>
+      </ul>
     </div>
 
-    <div class="gate" aria-labelledby="gate-title">
-      <h2 id="gate-title">Pick a pull request and watch the gate decide</h2>
-      <div class="picker" role="group" aria-label="Scenario">
-        <button type="button" data-s="review" aria-pressed="true">A change with SQL built from strings</button>
-        <button type="button" data-s="pass" aria-pressed="false">A clean change</button>
-        <button type="button" data-s="block" aria-pressed="false">The model confirms a high-severity bug</button>
-        <button type="button" data-s="down" aria-pressed="false">The scanner is unavailable</button>
+    <section class="box" aria-labelledby="box-title">
+      <div class="box-head"><h2 id="box-title">Pull a lever, read the signal</h2><span>5 real cases</span></div>
+      <div class="panel">
+        <div class="head-signal" aria-hidden="true">
+          <div class="lamp r on" id="lamp-r"></div>
+          <div class="lamp a" id="lamp-a"></div>
+          <div class="lamp g" id="lamp-g"></div>
+        </div>
+        <div>
+          <div id="verdict" aria-atomic="true">
+            <p class="aspect review" id="aspect">REVIEW</p>
+            <p class="why" id="why">Exit code 1. Unknown is never PASS, so a person looks before anything merges.</p>
+          </div>
+          <ol class="describer" id="describer" aria-label="What the gate did"></ol>
+        </div>
       </div>
-      <ol class="stages" id="stages" aria-live="polite"></ol>
-      <div class="verdict">
-        <div class="light" aria-hidden="true"><i class="pass"></i><i class="review"></i><i class="block"></i></div>
-        <div><strong id="vword">REVIEW</strong><p id="vwhy"></p></div>
+      <div class="levers" role="group" aria-label="Choose a pull request">
+        <button class="lever" type="button" data-s="review" aria-pressed="true"><span class="n">1</span>SQL from strings</button>
+        <button class="lever" type="button" data-s="pass" aria-pressed="false"><span class="n">2</span>Clean change</button>
+        <button class="lever" type="button" data-s="block" aria-pressed="false"><span class="n">3</span>Bug confirmed</button>
+        <button class="lever" type="button" data-s="hidden" aria-pressed="false"><span class="n">4</span>Hidden bug</button>
+        <button class="lever" type="button" data-s="down" aria-pressed="false"><span class="n">5</span>Scanner down</button>
       </div>
-      <p class="note">Each scenario mirrors a real run or a test in the repository's suite. Output is condensed.</p>
+      <p class="box-foot">Each case mirrors a run or a test in the repository. Output is condensed.</p>
+    </section>
+  </div>
+</div>
+
+<section id="how">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 class="big">Interlocked, in a fixed order</h2>
+      <p>No model decides the route. Each stage hands evidence to the next, and the last signal is plain code that exists twice, in Python and in Rego, so both must agree.</p>
+    </div>
+    <ol class="track">
+      <li class="stop"><span class="post">1</span><div><h3>Diff</h3><p>Reads exactly the files the pull request changed, at its head commit. Hidden names and odd encodings are decoded, not skipped.</p></div></li>
+      <li class="stop"><span class="post">2</span><div><h3>Scanner</h3><p>Semgrep with local rules. The code under review cannot switch it off, and a file it did not scan stops the line.</p></div></li>
+      <li class="stop"><span class="post">3</span><div><h3>Tests</h3><p>Optionally runs the project's tests in a scrubbed sandbox inside a throwaway CI runner.</p></div></li>
+      <li class="stop"><span class="post">4</span><div><h3>Challenger</h3><p>Re-checks file, line, excerpt and commit, then traces source, sink and data flow to confirm or reject.</p></div></li>
+      <li class="stop gate"><span class="post">5</span><div><h3>Gate</h3><p>Turns the claims into PASS, REVIEW or BLOCK and posts it on the pull request. A human still merges.</p></div></li>
+    </ol>
+    <p class="parity">A parity test runs every case through both gates. If the Python gate and the Rego policy ever disagree, the build fails.</p>
+  </div>
+</section>
+
+<section id="rules" aria-labelledby="rules-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 class="big" id="rules-title">Three rules in the rule book</h2>
+      <p>Scanners raise false alarms, models can be wrong, and a pull request can carry text aimed at the reviewer itself. So all of it is treated as untrusted.</p>
+    </div>
+    <div class="rules">
+      <div class="rule"><h3><span class="rn">Rule 1.</span>No evidence, no claim</h3><p>A finding counts only if its file, line range and excerpt exist at the pull request's head commit. Evidence from anywhere else cannot block a merge.</p></div>
+      <div class="rule"><h3><span class="rn">Rule 2.</span>Code is data</h3><p>Pull request text only travels inside a delimited data block, never as an instruction, and model answers are parsed to a fixed set of words.</p></div>
+      <div class="rule"><h3><span class="rn">Rule 3.</span>Unknown is not safe</h3><p>A scanner or agent failure blocks. A model failure, or an answer that cannot be read, sends the finding to a human.</p></div>
     </div>
   </div>
+</section>
 
-  <section id="how">
-    <h2 class="sec">Three rules hold the design together</h2>
-    <p class="sub">Static scanners raise false alarms, LLM reviewers can be wrong, and a pull request can carry text aimed at the reviewer itself. TrustForge treats all of it as untrusted and lets code make the final call.</p>
-    <div class="rules">
-      <div><h3>No evidence, no claim</h3><p>Every finding is bound to a file, a line range and the pull request's head commit. Evidence that is missing, or from another commit, cannot block a merge.</p></div>
-      <div><h3>Pull request text is data</h3><p>Untrusted code only ever travels inside a delimited data block, never in a system prompt, and the closing delimiter is neutralised.</p></div>
-      <div><h3>Unknown never means PASS</h3><p>A scanner or agent failure blocks. A model failure or an unreadable answer leaves the claim unverified, and the gate sends it to a human.</p></div>
+<section id="results">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 class="big">Measured, not assumed</h2>
+      <p>OWASP Benchmark for Python: the 294 test cases in the five categories the rules cover. Model: gpt-4.1-mini on Microsoft Foundry. Model-backed variants are the mean of 3 runs; the static scan is one deterministic run.</p>
     </div>
-
-    <h2 class="sec" style="margin-top:72px">The pipeline runs in a fixed order</h2>
-    <p class="sub">No model decides the control flow. The gate exists twice, in Python and in Rego, and a test checks that both return the same decision for every case.</p>
-    <ol class="flow">
-      <li><h3>Orchestrator</h3><p>Reads the diff and runs every stage in the same order, every time.</p></li>
-      <li><h3>Security Reviewer</h3><p>Semgrep with local rules produces findings with evidence at the commit.</p></li>
-      <li><h3>Engineering and Test</h3><p>Runs the project's tests in a scrubbed sandbox inside CI.</p></li>
-      <li><h3>Challenger</h3><p>Re-checks each piece of evidence, then traces source, sink and data flow to verify or reject.</p></li>
-      <li><h3>Policy Gate</h3><p>Deterministic code turns the claims into PASS, REVIEW or BLOCK and posts it on the pull request.</p></li>
-    </ol>
-  </section>
-
-  <section id="results">
-    <h2 class="sec">Measured, not assumed</h2>
-    <p class="sub">OWASP Benchmark for Python, the 294 tests in the five categories the rules cover. Model: gpt-4.1-mini on Microsoft Foundry. Model-backed variants are the mean of 3 runs; the static scan is one deterministic run.</p>
-    <div class="results">
-      <div class="bars">
-        <h3>Precision: how many flagged files were really vulnerable</h3>
-        <div class="bar"><span>Static only</span><div class="track"><div class="fill" style="--w:62.1%"></div></div><span class="val">62.1%</span></div>
-        <div class="bar"><span>Single agent</span><div class="track"><div class="fill" style="--w:70.7%"></div></div><span class="val">70.7%</span></div>
-        <div class="bar tf"><span>TrustForge v2</span><div class="track"><div class="fill" style="--w:78.2%"></div></div><span class="val">78.2%</span></div>
-        <div class="bar tf"><span>Hybrid (eval)</span><div class="track"><div class="fill" style="--w:81.3%"></div></div><span class="val">81.3%</span></div>
-        <h3>False positives: lower is better</h3>
-        <div class="bar"><span>Static only</span><div class="track"><div class="fill" style="--w:90%"></div></div><span class="val">47</span></div>
-        <div class="bar"><span>Single agent</span><div class="track"><div class="fill" style="--w:100%"></div></div><span class="val">52</span></div>
-        <div class="bar tf"><span>TrustForge v2</span><div class="track"><div class="fill" style="--w:35%"></div></div><span class="val">18</span></div>
-        <div class="bar tf"><span>Hybrid (eval)</span><div class="track"><div class="fill" style="--w:48%"></div></div><span class="val">25</span></div>
-      </div>
-      <div class="honest">
-        <h3>The trade-offs, stated plainly</h3>
-        <ul>
-          <li>Recall fell from 60.6% (static) to 51.4% (v2): the Challenger also rejected some real vulnerabilities.</li>
-          <li>A single model reading the whole file found almost everything (99.2% recall), with lower precision and no commit-bound evidence or fail-closed gate.</li>
-          <li>The hybrid recovers recall to 86.6% at 81.3% precision, but it exists only in the evaluation harness so far.</li>
-          <li>One benchmark, one model, three runs. Differences of a few points are within noise.</li>
+    <div class="cert">
+      <div>
+        <ul class="bars" id="bars">
+          <li class="bar-row"><div class="label"><span>Static only</span><small>Semgrep, local rules</small></div>
+            <div class="meter"><div><span>Precision</span><i style="--w:62.1%"></i><span class="num">62.1%</span></div><div><span>Recall</span><i style="--w:60.6%"></i><span class="num">60.6%</span></div><div class="fp"><span>False pos.</span><i style="--w:90.4%"></i><span class="num">47</span></div></div></li>
+          <li class="bar-row"><div class="label"><span>Single agent</span><small>model reads the whole file</small></div>
+            <div class="meter"><div><span>Precision</span><i style="--w:70.7%"></i><span class="num">70.7%</span></div><div><span>Recall</span><i style="--w:99.2%"></i><span class="num">99.2%</span></div><div class="fp"><span>False pos.</span><i style="--w:100%"></i><span class="num">52</span></div></div></li>
+          <li class="bar-row"><div class="label"><span>TrustForge v2</span><small>Challenger traces the data flow</small></div>
+            <div class="meter"><div><span>Precision</span><i style="--w:78.2%"></i><span class="num">78.2%</span></div><div><span>Recall</span><i style="--w:51.4%"></i><span class="num">51.4%</span></div><div class="fp"><span>False pos.</span><i style="--w:34.6%"></i><span class="num">18</span></div></div></li>
+          <li class="bar-row"><div class="label"><span>Hybrid</span><small>evaluation harness only</small></div>
+            <div class="meter"><div><span>Precision</span><i style="--w:81.3%"></i><span class="num">81.3%</span></div><div><span>Recall</span><i style="--w:86.6%"></i><span class="num">86.6%</span></div><div class="fp"><span>False pos.</span><i style="--w:48.1%"></i><span class="num">25</span></div></div></li>
         </ul>
+        <p class="note">False-positive bars are scaled to the highest count (52). Raw results and the exact commands are in <a href="https://github.com/abooddmour/trustforge-ai/tree/main/evals/results">evals/results</a>.</p>
+      </div>
+      <div>
+        <div class="table-scroll" role="region" aria-label="Test certificate" tabindex="0">
+        <table>
+          <caption>Test certificate</caption>
+          <thead><tr><th scope="col">Variant</th><th scope="col">Precision</th><th scope="col">Recall</th><th scope="col">False pos.</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Static only</th><td class="num">62.1%</td><td class="num">60.6%</td><td class="num">47</td></tr>
+            <tr><th scope="row">Single agent</th><td class="num">70.7%</td><td class="num">99.2%</td><td class="num">52</td></tr>
+            <tr><th scope="row">TrustForge v2</th><td class="num">78.2%</td><td class="num">51.4%</td><td class="num">18</td></tr>
+            <tr><th scope="row">Hybrid (eval)</th><td class="num">81.3%</td><td class="num">86.6%</td><td class="num">25</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <div class="tradeoffs">
+          <h3>The trade-offs, stated plainly</h3>
+          <ul>
+            <li>Recall fell from 60.6% (static) to 51.4% (v2): the Challenger also rejected some real vulnerabilities.</li>
+            <li>A single model reading the whole file found almost everything (99.2% recall), with lower precision and no commit-bound evidence or fail-closed gate.</li>
+            <li>The hybrid recovers recall to 86.6% at 81.3% precision, but so far it exists only in the evaluation harness.</li>
+            <li>One benchmark, one model, three runs. Differences of a few points are within noise.</li>
+          </ul>
+        </div>
       </div>
     </div>
-    <table>
-      <thead><tr><th>Variant</th><th>Precision</th><th>Recall</th><th>False positives</th></tr></thead>
-      <tbody>
-        <tr><td>Static only (Semgrep, local rules)</td><td class="num">62.1%</td><td class="num">60.6%</td><td class="num">47</td></tr>
-        <tr><td>Single agent (model reads the whole file)</td><td class="num">70.7%</td><td class="num">99.2%</td><td class="num">52</td></tr>
-        <tr><td>TrustForge v2 (Challenger traces the data flow)</td><td class="num">78.2%</td><td class="num">51.4%</td><td class="num">18</td></tr>
-        <tr><td>Hybrid (evaluation only)</td><td class="num">81.3%</td><td class="num">86.6%</td><td class="num">25</td></tr>
-      </tbody>
-    </table>
-    <p class="note">Raw result files and the exact commands are in the repository under <a href="https://github.com/abooddmour/trustforge-ai/tree/main/evals/results">evals/results</a>.</p>
-  </section>
+  </div>
+</section>
 
-  <section id="limits">
-    <h2 class="sec">What it does not do yet</h2>
+<section id="private" aria-labelledby="private-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 class="big" id="private-title">Private by default. No card needed.</h2>
+      <p>The model is optional. Run with none at all, keep it on your own machine, or use a free cloud tier. Keys stay in environment variables, never in the repository.</p>
+    </div>
+    <div class="lanes">
+      <div class="lane none"><h3>Offline <small>No model at all</small></h3><p>Zero setup. Every finding stays unverified and goes to a human, so nothing unchecked passes.</p><p><code>--offline</code></p></div>
+      <div class="lane local"><h3>Ollama <small>Stays on your machine</small></h3><p>Recommended. A local open model; your code never leaves the machine.</p><p><code>--provider ollama</code></p></div>
+      <div class="lane cloud"><h3>Groq or Gemini <small>Free cloud, if you opt in</small></h3><p>Free tiers with no card, or chain them after Ollama as a fallback. Gemini's free tier may be read by reviewers, so keep private code off it.</p><p><code>--provider ollama,groq</code></p></div>
+    </div>
+    <p class="note">The OpenAI-compatible client is tested against a local stub server. The benchmark above was measured on Azure gpt-4.1-mini without <code>--strict</code>.</p>
+  </div>
+</section>
+
+<section id="use">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 class="big">Put it on your pull requests</h2>
+      <p>A GitHub Action that scans exactly the head commit of each pull request and fails the check on REVIEW or BLOCK unless you choose otherwise. Pin it to a commit, never a branch.</p>
+    </div>
+    <div class="use">
+      <div>
+        <h3>GitHub Action</h3>
+<pre tabindex="0" aria-label="GitHub Action workflow"><code><span class="c"># .github/workflows/trustforge.yml</span>
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 <span class="c"># v7.0.1</span>
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: abooddmour/trustforge-ai@a8aab5340194e84d57c5f59b7b88d6ee1c0c1a67</code></pre>
+      </div>
+      <div>
+        <h3>Command line</h3>
+<pre tabindex="0" aria-label="Command line examples"><code><span class="c"># offline, no key</span>
+pip install "git+https://github.com/abooddmour/trustforge-ai"
+trustforge path/to/repo --sha "$(git -C path/to/repo rev-parse HEAD)" --offline
+
+<span class="c"># with a local model, kept strict</span>
+TF_MODEL=gpt-oss:20b trustforge . --sha "$(git rev-parse HEAD)" \
+  --provider ollama --strict</code></pre>
+        <p>Exit code is the verdict: 0 PASS, 1 REVIEW, 2 BLOCK. Any internal error is BLOCK.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="limits" aria-labelledby="limits-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 class="big" id="limits-title">Known restrictions</h2>
+      <p>What it does not do yet, said before anyone has to ask.</p>
+    </div>
     <ul class="limits">
       <li>Findings come from a small hand-written rule set, so recall is bounded by it. All five SQL injection cases in the benchmark were missed by the rules.</li>
-      <li>The GitHub workflow runs without a model, so its findings stay unverified and the verdict is REVIEW.</li>
-      <li>The test sandbox is process-level containment, not a security boundary. Run it inside an ephemeral CI runner.</li>
-      <li>A model's REJECTED verdict is trusted, so a pull request that talks the Challenger's model into rejecting a real finding can still pass. A stricter mode is on the roadmap.</li>
-      <li>Python only, one benchmark, one model. The provider layer also supports OpenAI, Gemini, Ollama and any compatible server, tested against a local stub only.</li>
+      <li>Without a model, every finding stays unverified and the verdict is REVIEW. The model-backed Challenger was measured through the benchmark harness.</li>
+      <li>Without <code>--strict</code>, a model's REJECTED answer is trusted. Strict mode, on by default in the Action, stops a model from dismissing high and critical findings.</li>
+      <li>The test sandbox is process-level containment, not a security boundary. Run it inside a throwaway CI runner.</li>
+      <li>Python only, one benchmark, one model. The free providers are tested against a local stub, not live.</li>
+      <li>The hybrid variant exists only in the evaluation harness so far.</li>
     </ul>
-  </section>
-  </main>
+  </div>
+</section>
+</main>
 
-  <footer>
-    <div class="author">
-      <div>
-        <h2>Abdel Rahman Wasfi Fawwaz Aldhmour</h2>
-        <p>Computer science student and cybersecurity trainee in Jordan. TrustForge AI is my final project for the Founderz x Microsoft Agent Architect program.</p>
-      </div>
-      <div class="cta">
-        <a class="btn ghost" href="https://www.linkedin.com/in/abood-dmour-331a31312/">LinkedIn</a>
-        <a class="btn ghost" href="https://github.com/abooddmour">GitHub</a>
-      </div>
+<footer>
+  <div class="wrap">
+    <div>
+      <h2>Abdel Rahman Wasfi Fawwaz Aldhmour</h2>
+      <p>Computer science student and cybersecurity trainee in Jordan. TrustForge AI is my final project for the Founderz x Microsoft Agent Architect program.</p>
     </div>
-    <p class="small">Copyright 2026 Abdel Rahman Wasfi Fawwaz Aldhmour. Code under the MIT License. OWASP Benchmark for Python is GPL-3.0 and is not part of the repository.</p>
-  </footer>
-</div>
+    <div class="links">
+      <a href="https://www.linkedin.com/in/abood-dmour-331a31312/">LinkedIn</a>
+      <a href="https://github.com/abooddmour">GitHub</a>
+      <a href="https://github.com/abooddmour/trustforge-ai">The repository</a>
+    </div>
+    <small>Copyright 2026 Abdel Rahman Wasfi Fawwaz Aldhmour. Code under the MIT License. OWASP Benchmark for Python is GPL-3.0 and is not part of the repository.</small>
+  </div>
+</footer>
 
 <script>
 const S = {
   review: {stages: [
     ["scan", "semgrep found 3 claims in vuln.py: CWE-89 high, CWE-78 high, CWE-327 medium"],
-    ["evidence", "each claim bound to lines 4, 7, 10 at the head commit"],
+    ["evidence", "each claim bound to lines 4, 7 and 10 at the head commit"],
     ["challenge", "no model has verified them: all 3 UNVERIFIED"],
     ["gate", "unverified findings go to a human"]],
-    word: "REVIEW", cls: "review", why: "Exit code 1. Unknown is never PASS, so a person looks before anything merges."},
+    word: "REVIEW", cls: "review", lamp: "a", why: "Exit code 1. Unknown is never PASS, so a person looks before anything merges."},
   pass: {stages: [
     ["scan", "semgrep found 0 claims in clean.py (parameterised query)"],
     ["evidence", "nothing to bind"],
     ["challenge", "nothing to challenge"],
     ["gate", "every agent ran and no live claim remains"]],
-    word: "PASS", cls: "pass", why: "Exit code 0. A human still decides the merge."},
+    word: "PASS", cls: "pass", lamp: "g", why: "Exit code 0. A human still decides the merge."},
   block: {stages: [
     ["scan", "semgrep found an SQL injection, CWE-89, high"],
     ["evidence", "the excerpt exists at that line, at the head commit"],
-    ["challenge", "the Challenger's model answers VERIFIED (a scripted reply in the test)"],
+    ["challenge", "the model answers VERIFIED (a scripted reply in the test)"],
     ["gate", "a verified high-severity finding with bound evidence"]],
-    word: "BLOCK", cls: "block", why: "Exit code 2. This path is checked by an end-to-end test in the suite."},
+    word: "BLOCK", cls: "block", lamp: "r", why: "Exit code 2. This path is checked by an end-to-end test in the suite."},
+  hidden: {stages: [
+    ["diff", "new file café.py, marked binary by a .gitattributes line"],
+    ["scan", "nosemgrep comment and .semgrepignore ignored: CWE-78 high found"],
+    ["challenge", "no model: the claim stays UNVERIFIED"],
+    ["gate", "the hidden finding still goes to a human"]],
+    word: "REVIEW", cls: "review", lamp: "a", why: "Exit code 1. CI runs this exact attack against the Action on every push."},
   down: {stages: [
     ["scan", "semgrep is not on the PATH: scanner failure"],
     ["evidence", "skipped"],
     ["challenge", "skipped"],
     ["gate", "an agent failed, so the gate fails closed"]],
-    word: "BLOCK", cls: "block", why: "Exit code 2. When the system cannot check, it refuses instead of guessing."}
+    word: "BLOCK", cls: "block", lamp: "r", why: "Exit code 2. When the system cannot check, it does not guess."}
 };
-const list = document.getElementById("stages"), word = document.getElementById("vword"), why = document.getElementById("vwhy");
-const lights = document.querySelectorAll(".light i");
-const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const aspect = document.getElementById("aspect"), why = document.getElementById("why"), log = document.getElementById("describer");
+const lamps = {r: document.getElementById("lamp-r"), a: document.getElementById("lamp-a"), g: document.getElementById("lamp-g")};
 let timers = [];
-function run(key){
-  timers.forEach(clearTimeout); timers = [];
+function show(key){
   const s = S[key];
-  list.innerHTML = s.stages.map(([k, v]) => `<li class="stage"><b>${k}</b><span>${v}</span></li>`).join("");
-  lights.forEach(l => l.classList.remove("lit"));
-  word.textContent = "…"; word.style.color = "var(--muted)"; why.textContent = "";
-  const items = [...list.children], step = still ? 0 : 420;
-  items.forEach((li, i) => timers.push(setTimeout(() => li.classList.add("on"), step * (i + 1))));
+  timers.forEach(clearTimeout); timers = [];
+  document.querySelectorAll(".lever").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.s === key)));
+  Object.values(lamps).forEach(l => l.classList.remove("on"));
+  lamps.r.classList.add("on");             /* every route starts at danger */
+  aspect.className = "aspect"; aspect.textContent = "";
+  why.textContent = "";
+  log.replaceChildren(...s.stages.map(([k, v]) => {
+    const li = document.createElement("li");
+    const b = document.createElement("b"); b.textContent = k;
+    const t = document.createElement("span"); t.textContent = v;
+    li.append(b, t); return li;
+  }));
+  const step = reduce ? 0 : 320;
+  [...log.children].forEach((li, i) => timers.push(setTimeout(() => li.classList.add("in"), step * (i + 1))));
   timers.push(setTimeout(() => {
-    document.querySelector(".light ." + s.cls).classList.add("lit");
-    word.textContent = s.word; word.style.color = `var(--${s.cls})`; why.textContent = s.why;
-  }, step * (items.length + 1)));
+    lamps.r.classList.remove("on"); lamps[s.lamp].classList.add("on");
+    aspect.className = "aspect " + s.cls; aspect.textContent = s.word; why.textContent = s.why;
+  }, step * (s.stages.length + 1)));
 }
-document.querySelectorAll(".picker button").forEach(b => b.addEventListener("click", () => {
-  document.querySelectorAll(".picker button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-  run(b.dataset.s);
+const verdict = document.getElementById("verdict");
+document.querySelectorAll(".lever").forEach(b => b.addEventListener("click", () => {
+  verdict.setAttribute("aria-live", "polite");   /* announce only what the visitor asked for */
+  show(b.dataset.s);
 }));
-run("review");
+show("review");
+
+/* bars grow once when the results come into view */
+const bars = document.getElementById("bars");
+if (!reduce && "IntersectionObserver" in window) {
+  bars.querySelectorAll("i").forEach(i => i.style.setProperty("--s", "0"));
+  new IntersectionObserver((es, o) => es.forEach(e => {
+    if (e.isIntersecting) { bars.querySelectorAll("i").forEach(i => i.style.setProperty("--s", "1")); o.disconnect(); }
+  }), {threshold: .3}).observe(bars);
+}
 </script>
 </body>
 </html>
