@@ -257,7 +257,7 @@ The full table, with the test behind each line, is in the [threat model](docs/TH
 
 ## Author
 
-**Abdel Rahman Wasfi Fawwaz Aldhmour**, computer science student and cybersecurity trainee in Jordan.
+**Abdel Rahman Wasfi Fawwaz Aldhmour**, computer science student and cybersecurity trainee at the National Cyber Security Center (NCSCJO).
 [LinkedIn](https://www.linkedin.com/in/abood-dmour-331a31312/) | [GitHub](https://github.com/abooddmour)
 
 TrustForge AI is my final project for the Founderz x Microsoft **Agent Architect** program.
