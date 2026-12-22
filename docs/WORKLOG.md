@@ -68,7 +68,7 @@
 - Reusable composite GitHub Action (action.yml) with hash-pinned install; the repo's own trustforge workflow now runs it on pull requests and on pushes to main. README: install from git and the action snippet. SECURITY.md link updated to the current GitHub docs page.
 
 ## 2026-12-22 — Security review round and free providers
-- Three independent reviews (security, code and tests, change-by-change) of the launch changes found ways a pull request could reach PASS: `nosemgrep` comments, `.semgrepignore`, folders semgrep skips by default, non-ASCII file names, `-diff` attributes, and scanning the merge commit while naming the head commit. All fixed, each with a regression test.
+- Three separate security reviews (security, code and tests, change-by-change) of the launch changes found ways a pull request could reach PASS: `nosemgrep` comments, `.semgrepignore`, folders semgrep skips by default, non-ASCII file names, `-diff` attributes, and scanning the merge commit while naming the head commit. All fixed, each with a regression test.
 - Action rewritten: validates SHAs, scans the head commit in a clean worktree, diffs from the merge base with names unquoted and text forced, installs semgrep by hash into a virtual environment, `fail-on` input (default `review`), provider inputs, `strict` input.
 - Comment: only the bot's own marker comment is updated, all pages read, HTML/backticks/links escaped. The comment script no longer overwrites the job summary.
 - CLI: internal errors print BLOCK and exit 2. Diff help text corrected.

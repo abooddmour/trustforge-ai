@@ -19,7 +19,7 @@
   <a href="docs/THREAT_MODEL.md">Threat model</a>
 </p>
 
-AI tools now write a large share of new code, and someone still has to decide whether a change is safe to merge. Static scanners raise many false alarms. LLM reviewers can be wrong, and a pull request can carry text aimed at the reviewer itself.
+Someone still has to decide whether a change written by an AI coding tool is safe to merge. Static scanners raise many false alarms. LLM reviewers can be wrong, and a pull request can carry text aimed at the reviewer itself.
 
 **TrustForge AI treats both as untrusted and lets code, not a model, make the final call.** Agents propose findings. An independent Challenger tries to refute each one. A deterministic, fail-closed Policy Gate decides **PASS**, **REVIEW** or **BLOCK**, and a human merges.
 
@@ -260,7 +260,7 @@ The full table, with the test behind each line, is in the [threat model](docs/TH
 **Abdel Rahman Wasfi Fawwaz Aldhmour**, computer science student and cybersecurity trainee at the National Cyber Security Center (NCSCJO).
 [LinkedIn](https://www.linkedin.com/in/abood-dmour-331a31312/) | [GitHub](https://github.com/abooddmour)
 
-TrustForge AI is my final project for the Founderz x Microsoft **Agent Architect** program.
+TrustForge AI is my final project for the Founderz **Agent Architect** program.
 
 ## License
 
