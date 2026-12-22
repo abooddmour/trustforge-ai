@@ -24,7 +24,7 @@
 
 ## Known limits
 - Without `--strict`, a model's REJECTED verdict is trusted. A pull request that persuades the Challenger's model to reject a real finding removes it, and the gate can then answer PASS. `--strict` (the action's default) closes this for high and critical findings; medium and low findings can still be dismissed by a model.
-- This repository's own workflow runs the action from the commit under review, so a pull request here could change its own gate; outside users pin the action to a commit SHA, which is not affected.
+- The gate is only as trustworthy as the action version it runs. This repository's own workflow pins the action to a reviewed commit SHA, so a pull request cannot change its own gate; users should pin a commit SHA too, never a branch.
 - A claim without evidence bound to the head SHA cannot BLOCK a PR; it can only send it to REVIEW. An agent that fails to produce evidence therefore cannot block on its own.
 - Rules are a small hand-written set; recall is bounded by them (see evals).
 - The sandbox gives no network isolation by itself.

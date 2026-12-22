@@ -1,4 +1,4 @@
-# Runs the TrustForge gate (this repository's own action) on every pull request and on pushes to main.
+# Runs the TrustForge gate (this repository's own action, pinned) on every pull request and on pushes to main.
 # Uses `pull_request`, never `pull_request_target`, so code from forks never runs with write secrets.
 name: trustforge
 on:
@@ -17,7 +17,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - id: trustforge
-        uses: ./
+        # Pinned to a reviewed commit of this action, so a pull request here cannot change its own gate.
+        # Changes to the action itself are tested by the `action` job in ci.yml.
+        uses: abooddmour/trustforge-ai@a8aab5340194e84d57c5f59b7b88d6ee1c0c1a67
         with:
           fail-on: block  # samples/ holds deliberately vulnerable demo code, so REVIEW is expected here
       - run: echo "TrustForge verdict $DECISION"

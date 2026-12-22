@@ -161,7 +161,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: abooddmour/trustforge-ai@PINNED_SHA # pin a commit SHA, never a branch
+      - uses: abooddmour/trustforge-ai@a8aab5340194e84d57c5f59b7b88d6ee1c0c1a67 # pin a commit SHA, never a branch
 ```
 
 It scans exactly the pull request's head commit in a clean worktree, limited to the files the pull request changed, posts the verdict as a comment and writes it to the job summary. By default it fails the check on REVIEW or BLOCK (`fail-on: review`), so nothing unreviewed goes green.

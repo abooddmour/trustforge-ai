@@ -57,3 +57,31 @@ jobs:
           /tmp/wheel-env/bin/pip install --no-deps dist/*.whl
           cd /tmp && PATH=/tmp/wheel-env/bin:$PATH trustforge "$GITHUB_WORKSPACE/samples" --sha "$GITHUB_SHA" --offline > verdict.json || code=$?
           test "${code:-0}" = "1" && grep -q '"decision": "REVIEW"' verdict.json
+  action:
+    # Runs this commit's action against a commit that tries every known trick to hide a vulnerability.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Make a local commit that tries to hide a shell injection
+        id: fixture
+        run: |
+          git config user.name ci && git config user.email ci@example.invalid
+          printf 'import subprocess\ndef run(x):\n    return subprocess.run(x, shell=True)  # nosemgrep\n' > 'café.py'
+          printf '*.py -diff\n' > .gitattributes
+          printf '*.py\n' > .semgrepignore
+          git add -A && git commit -qm "fixture"
+          echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - id: gate
+        uses: ./
+        with:
+          head-sha: ${{ steps.fixture.outputs.head }}
+          base-sha: ${{ github.sha }}
+          comment: "false"
+          fail-on: never
+      - name: The hidden finding must still be caught
+        env:
+          DECISION: ${{ steps.gate.outputs.decision }}
+        run: test "$DECISION" = "REVIEW"
