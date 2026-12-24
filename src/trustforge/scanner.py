@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 from .models import Claim, Evidence, Severity
+from .source import split_lines, unreadable_reason
 
 _SEV = {"low": Severity.LOW, "medium": Severity.MEDIUM, "high": Severity.HIGH, "critical": Severity.CRITICAL}
 
@@ -16,7 +17,7 @@ class ScannerError(RuntimeError):
 
 def _excerpt(root: Path, rel: str, a: int, b: int) -> str:
     try:
-        lines = (root / rel).read_text(errors="replace").splitlines()
+        lines = split_lines((root / rel).read_bytes().decode("utf-8", "replace"))
     except OSError:
         return ""
     return "\n".join(lines[a - 1 : b])[:500]
@@ -48,6 +49,13 @@ def run_semgrep(root: Path, rules: Path, head_sha: str, only_files: set[str] | N
         targets = ["./" + f for f in sorted(expected)]
         if not targets:
             return []
+    for f in sorted(expected):
+        try:
+            reason = unreadable_reason((root / f).read_bytes())
+        except OSError:
+            reason = "an unreadable file"
+        if reason:
+            raise ScannerError(f"a source file has {reason}")
     cmd = ["semgrep", "--config", str(rules), "--json", "--metrics=off", "--disable-version-check", "--quiet",
            "--disable-nosem", "--x-ignore-semgrepignore-files", "--", *targets]
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=600, cwd=root)

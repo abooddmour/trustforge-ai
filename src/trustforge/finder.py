@@ -12,6 +12,7 @@ from pathlib import Path
 
 from .llm import LLMProvider
 from .models import ChallengeStatus, Claim, Evidence, Severity
+from .source import split_lines
 
 FINDER_SYSTEM = (
     "You are a code security auditor. Decide whether the given file contains a real, exploitable vulnerability "
@@ -48,8 +49,8 @@ def find_candidates(root: Path, files: list[str], head_sha: str, llm: LLMProvide
         f = (root / rel).resolve()
         if root.resolve() not in f.parents or not f.is_file():
             continue
-        text = f.read_text(errors="replace")
-        lines = text.splitlines()
+        text = f.read_bytes().decode("utf-8", "replace")
+        lines = split_lines(text)
         cid = f"finder:{rel}"
         try:
             reply = llm.complete(FINDER_SYSTEM, text[:MAX_CHARS], "Audit this file.")

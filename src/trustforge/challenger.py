@@ -13,6 +13,7 @@ from .diff import WHOLE_FILE
 from .llm import LLMProvider
 from .models import ChallengeStatus as S
 from .models import Claim, Severity
+from .source import split_lines
 
 SYSTEM = (
     "You are a skeptical security reviewer. Decide if the finding is a real vulnerability given the code excerpt. "
@@ -28,7 +29,7 @@ def _evidence_exists(root: Path, claim: Claim, changed: dict[str, set[int]] | No
         f = (root / e.file).resolve()
         if root.resolve() not in f.parents or not f.is_file():
             return False
-        lines = f.read_text(errors="replace").splitlines()
+        lines = split_lines(f.read_bytes().decode("utf-8", "replace"))
         if e.line_start < 1 or e.line_end > len(lines):
             return False
         if e.excerpt and e.excerpt.strip() not in "\n".join(lines[e.line_start - 1 : e.line_end]):

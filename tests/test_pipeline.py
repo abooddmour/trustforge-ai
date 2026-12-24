@@ -445,3 +445,46 @@ def test_cli_reads_a_diff_with_binary_bytes(tmp_path, capsys):
     (tmp_path / "pr.diff").write_bytes(raw)
     assert cli.main([str(tmp_path), "--sha", SHA, "--diff", str(tmp_path / "pr.diff")]) == 1
     assert _json.loads(capsys.readouterr().out)["decision"] == "REVIEW"
+
+
+# Line numbering and source encoding: the diff, the scanner and the evidence check must agree on what a line is,
+# otherwise a real finding is "outside the diff", gets rejected and the gate answers PASS.
+_SINK = "def f(x):\n    return subprocess.run(x, shell=True)\n"
+
+
+def _diff_new_file(body: str) -> str:
+    lines = body.split("\n")[:-1]
+    return ("diff --git a/v.py b/v.py\nnew file mode 100644\nindex 000..111\n--- /dev/null\n+++ b/v.py\n"
+            f"@@ -0,0 +1,{len(lines)} @@\n" + "".join(f"+{line}\n" for line in lines))
+
+
+@needs_semgrep
+@pytest.mark.parametrize("sep", ["\x0c", "\x0b", "\x1c", "\x85", "\u2028"])
+def test_unusual_line_separators_cannot_shift_a_finding_out_of_the_diff(tmp_path, sep):
+    body = "import subprocess\n" + f"# a{sep} b\n" * 8 + _SINK
+    (tmp_path / "v.py").write_bytes(body.encode())
+    v, _ = review(tmp_path, SHA, _diff_new_file(body), RULES, FakeProvider())
+    assert v.decision is D.REVIEW
+
+
+def test_added_line_that_looks_like_a_file_header_is_content():
+    body = 'x = """\n++ b/nothing\n"""\ny = 1\n'
+    assert changed_lines(_diff_new_file(body)) == {"v.py": {1, 2, 3, 4}}
+
+
+@needs_semgrep
+@pytest.mark.parametrize("body", [
+    "# note\reval(input())\n",                              # Python runs the code after a lone CR
+    "# -*- coding: utf-7 -*-\n# +AAo-eval(input())\n",      # Python decodes this into a live eval()
+])
+def test_source_the_scanner_cannot_read_as_python_does_blocks(tmp_path, body):
+    (tmp_path / "v.py").write_bytes(body.encode())
+    v, _ = review(tmp_path, SHA, None, RULES, FakeProvider())
+    assert v.decision is D.BLOCK
+
+
+@needs_semgrep
+@pytest.mark.parametrize("body", ["x = 1\r\ny = 2\r\n", "# -*- coding: latin-1 -*-\nx = 1\n"])
+def test_crlf_and_ascii_compatible_encodings_still_pass(tmp_path, body):
+    (tmp_path / "v.py").write_bytes(body.encode())
+    assert review(tmp_path, SHA, None, RULES, FakeProvider())[0].decision is D.PASS

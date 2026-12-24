@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import re
 
-_HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
+from .source import split_lines
+
+_HUNK = re.compile(r"^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 _ESC = {"a": 7, "b": 8, "t": 9, "n": 10, "v": 11, "f": 12, "r": 13, '"': 34, "\\": 92}
 _HEADER_ONLY = ("deleted file mode", "new file mode", "old mode", "new mode", "similarity index", "index ")
 WHOLE_FILE = 0
@@ -70,11 +72,31 @@ def changed_lines(diff: str) -> dict[str, set[int]]:
     ln = 0
     explained = True  # every `diff --git` section must end up placed, or the parse fails closed
 
+    old_left = new_left = 0  # lines still owed by the current hunk: inside a hunk, everything is content
+
     def close_section() -> None:
+        if old_left > 0 or new_left > 0:
+            raise DiffParseError("a hunk in the diff is shorter than its header says")
         if not explained:
             raise DiffParseError("a file entry in the diff could not be read")
 
-    for line in diff.splitlines():
+    for line in split_lines(diff):
+        if old_left > 0 or new_left > 0:
+            tag = line[:1]
+            if tag == "+":
+                if cur is not None:
+                    out[cur].add(ln)
+                ln += 1
+                new_left -= 1
+            elif tag == "-":
+                old_left -= 1
+            elif tag in (" ", ""):
+                ln += 1
+                old_left -= 1
+                new_left -= 1
+            elif tag != "\\":  # "\ No newline at end of file"
+                raise DiffParseError("unexpected line inside a diff hunk")
+            continue
         if line.startswith("diff --git "):
             close_section()
             cur, explained = None, False
@@ -96,11 +118,8 @@ def changed_lines(diff: str) -> dict[str, set[int]]:
             if not line.startswith("index "):
                 explained = True  # mode-only change, empty new file or plain deletion: no content to scan
         elif (m := _HUNK.match(line)):
-            ln = int(m.group(1))
-        elif cur is not None and line.startswith("+") and not line.startswith("+++"):
-            out[cur].add(ln)
-            ln += 1
-        elif cur is not None and line.startswith(" "):
-            ln += 1
+            old_left = int(m.group(1) or 1)
+            ln = int(m.group(2))
+            new_left = int(m.group(3) or 1)
     close_section()
     return out
