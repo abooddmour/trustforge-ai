@@ -131,8 +131,8 @@ python evals/run_batch.py <path-to-BenchmarkPython> evals/results/static-claims.
 Runs fully offline. No cloud account or API key is needed.
 
 ```bash
-pip install "git+https://github.com/abooddmour/trustforge-ai"   # just the tool: gives the `trustforge` command
-trustforge path/to/repo --sha "$(git -C path/to/repo rev-parse HEAD)" --offline   # needs semgrep on PATH
+pip install semgrep "git+https://github.com/abooddmour/trustforge-ai"   # the scanner and the `trustforge` command
+trustforge path/to/repo --sha "$(git -C path/to/repo rev-parse HEAD)" --offline   # without semgrep the verdict is BLOCK
 
 # or, to develop and run the tests
 git clone https://github.com/abooddmour/trustforge-ai && cd trustforge-ai
