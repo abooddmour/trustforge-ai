@@ -9,7 +9,7 @@ description = "Evidence-bound multi-agent gate for AI-generated pull requests"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
-authors = [{ name = "Abdel Rahman Wasfi Fawwaz Aldhmour" }]
+authors = [{ name = "Abdel Rahman Wasfi Fawwaz Aldmour" }]
 readme = "README.md"
 keywords = ["application-security", "code-review", "llm-agents", "prompt-injection", "policy-as-code", "semgrep", "opa"]
 classifiers = [

@@ -1,6 +1,6 @@
 name: TrustForge AI gate
 description: Evidence-bound, fail-closed gate for AI-generated pull requests. Posts PASS, REVIEW or BLOCK with commit-bound evidence.
-author: Abdel Rahman Wasfi Fawwaz Aldhmour
+author: Abdel Rahman Wasfi Fawwaz Aldmour
 branding:
   icon: shield
   color: green

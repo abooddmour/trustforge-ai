@@ -1,7 +1,7 @@
 # Authorship and provenance
 
-TrustForge AI was designed and built by **Abdel Rahman Wasfi Fawwaz Aldhmour** (GitHub: [@abooddmour](https://github.com/abooddmour)).
-Copyright (c) 2026 Abdel Rahman Wasfi Fawwaz Aldhmour. Released under the [MIT License](LICENSE), which requires the copyright notice above to stay with every copy or substantial portion of the code.
+TrustForge AI was designed and built by **Abdel Rahman Wasfi Fawwaz Aldmour** (GitHub: [@abooddmour](https://github.com/abooddmour)).
+Copyright (c) 2026 Abdel Rahman Wasfi Fawwaz Aldmour. Released under the [MIT License](LICENSE), which requires the copyright notice above to stay with every copy or substantial portion of the code.
 
 This page lists the independent records that show who wrote this project and when. Anyone can check them.
 

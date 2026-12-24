@@ -4,7 +4,7 @@ title: "TrustForge AI: an evidence-bound, multi-agent gate for AI-generated pull
 type: software
 authors:
   - given-names: "Abdel Rahman Wasfi Fawwaz"
-    family-names: "Aldhmour"
+    family-names: "Aldmour"
 repository-code: "https://github.com/abooddmour/trustforge-ai"
 url: "https://abooddmour.github.io/trustforge-ai/"
 license: MIT

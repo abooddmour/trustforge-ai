@@ -257,13 +257,13 @@ The full table, with the test behind each line, is in the [threat model](docs/TH
 
 ## Author
 
-**Abdel Rahman Wasfi Fawwaz Aldhmour**, computer science student and cybersecurity trainee at the National Cyber Security Center (NCSCJO).
+**Abdel Rahman Wasfi Fawwaz Aldmour**, computer science student and cybersecurity trainee at the National Cyber Security Center (NCSCJO).
 [LinkedIn](https://www.linkedin.com/in/abood-dmour-331a31312/) | [GitHub](https://github.com/abooddmour)
 
 TrustForge AI is my final project for the Founderz **Agent Architect** program.
 
 ## License
 
-Copyright (c) 2026 Abdel Rahman Wasfi Fawwaz Aldhmour. Released under the [MIT License](LICENSE). If you use this work, please cite it ([CITATION.cff](CITATION.cff)). The records that show authorship are listed in [PROVENANCE.md](PROVENANCE.md).
+Copyright (c) 2026 Abdel Rahman Wasfi Fawwaz Aldmour. Released under the [MIT License](LICENSE). If you use this work, please cite it ([CITATION.cff](CITATION.cff)). The records that show authorship are listed in [PROVENANCE.md](PROVENANCE.md).
 
 The OWASP Benchmark for Python is GPL-3.0 and is not part of this repository. Built on [Semgrep](https://semgrep.dev/), [Open Policy Agent](https://www.openpolicyagent.org/) and Microsoft Foundry.
