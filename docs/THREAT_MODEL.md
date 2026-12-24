@@ -21,8 +21,15 @@
 | API key or code sent to the wrong place | The endpoint's real host is parsed with the standard library; credentials, queries and fragments in it are refused; plain `http` only to `localhost`; in a fallback list each provider has its own key; keys only come from environment variables | `test_provider_rejects_unsafe_endpoints`, `test_provider_url_check_uses_the_real_host`, `test_provider_presets_and_fallback_order`, `test_provider_config_errors_and_no_secret_in_error` |
 | A provider is down or rate-limited | The next configured provider is tried; if all fail, claims stay UNVERIFIED, so REVIEW, never PASS | `test_fallback_uses_next_provider_and_fails_closed_when_all_fail` |
 | Test execution of hostile code | Env scrubbed, rlimits, timeout, tree copy. **Not a security boundary**: only run inside an ephemeral CI runner | `test_sandbox_env_is_scrubbed`, `test_sandbox_timeout` |
+| The pull request's own files run inside the gate (`json.py`, `trustforge/`, `venv.py`) | The action never imports from the checked-out folder (`python -I` / `-P`) | `shadow` job in CI |
+| Line numbers disagree between git, the scanner and the evidence check | Lines are split on `\n` only; diff hunks are read by their declared length | `test_unusual_line_separators_cannot_shift_a_finding_out_of_the_diff`, `test_added_line_that_looks_like_a_file_header_is_content` |
+| Source that Python reads differently from the scanner (look-alike names, lone CR, UTF-7) | The scan fails, which BLOCKs | `test_look_alike_identifiers_block`, `test_source_the_scanner_cannot_read_as_python_does_blocks` |
+| Code the rules never read (submodule, `.pyc`, `.pyw`, script without extension), renamed files | REVIEW; a renamed file counts as wholly changed | `test_runnable_files_the_rules_cannot_read_need_a_human`, `test_a_submodule_needs_a_human`, `test_renamed_file_counts_as_wholly_changed` |
+| A model endpoint redirects the request | Redirects are refused, so the key and code stay with the configured host | `test_provider_does_not_follow_redirects` |
 
 ## Known limits
+- Only findings on changed lines count. A change elsewhere that makes an old line dangerous (for example, removing its sanitisation) is rejected as outside the diff, and the gate can answer PASS.
+- The rules match known call shapes. Aliasing a function or calling it through `getattr` avoids them.
 - Without `--strict`, a model's REJECTED verdict is trusted. A pull request that persuades the Challenger's model to reject a real finding removes it, and the gate can then answer PASS. `--strict` (the action's default) closes this for high and critical findings; medium and low findings can still be dismissed by a model.
 - The gate is only as trustworthy as the action version it runs. This repository's own workflow pins the action to a reviewed commit SHA, so a pull request cannot change its own gate; users should pin a commit SHA too, never a branch.
 - A claim without evidence bound to the head SHA cannot BLOCK a PR; it can only send it to REVIEW. An agent that fails to produce evidence therefore cannot block on its own.

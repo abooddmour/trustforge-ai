@@ -233,7 +233,7 @@ footer small{display:block;grid-column:1/-1;border-top:1px solid #3a4741;padding
       </div>
       <ul class="facts" aria-label="Key facts">
         <li><b>3 runs</b>OWASP Benchmark, 294 cases</li>
-        <li><b>72 tests</b>including property-based</li>
+        <li><b>99 tests</b>including property-based</li>
         <li><b>Offline</b>no key, no account</li>
       </ul>
     </div>
@@ -381,7 +381,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: abooddmour/trustforge-ai@a8aab5340194e84d57c5f59b7b88d6ee1c0c1a67</code></pre>
+      - uses: abooddmour/trustforge-ai@37fe12c4221443f3093d80053fb3b01b9ff97b65</code></pre>
       </div>
       <div>
         <h3>Command line</h3>
@@ -410,6 +410,7 @@ TF_MODEL=gpt-oss:20b trustforge . --sha "$(git rev-parse HEAD)" \
       <li>Without <code>--strict</code>, a model's REJECTED answer is trusted. Strict mode, on by default in the Action, stops a model from dismissing high and critical findings.</li>
       <li>The test sandbox is process-level containment, not a security boundary. Run it inside a throwaway CI runner.</li>
       <li>Python only, one benchmark, one model. The free providers are tested against a local stub, not live.</li>
+      <li>Only findings on changed lines count: a change elsewhere that makes an old line dangerous is not reported.</li>
       <li>The hybrid variant exists only in the evaluation harness so far.</li>
     </ul>
   </div>

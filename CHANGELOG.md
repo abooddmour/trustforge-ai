@@ -2,6 +2,19 @@
 
 All notable changes to this project are listed here. Dates are in day/month/year.
 
+## [0.1.1] - 24/12/2026
+
+Security release. A penetration test of 0.1.0 found ways for a pull request to reach PASS; upgrade and move the action pin.
+
+### Security
+- The action could import modules from the pull request's own folder, so a pull request could forge the verdict and run code in the gate step.
+- Findings could be pushed "outside the diff" by form feeds and other line separators, by an added line that looks like a file header, or by renaming a text file to `.py`.
+- Code could be hidden from the scanner with look-alike identifiers, a lone carriage return or a source encoding such as UTF-7. These now BLOCK.
+- Submodules, compiled or archived modules, `.PY`/`.pyw` files and extensionless Python scripts were not looked at. They now give REVIEW.
+- With `--run-tests`, the project's tests could edit evidence before it was checked.
+- The model provider client followed redirects, which sent the API key to another host.
+- Very long results could exceed GitHub's comment size and leave an older verdict in place.
+
 ## [0.1.0] - 22/12/2026
 
 First public release.
@@ -35,4 +48,5 @@ First public release.
 - The GitHub API client only accepts `https` URLs.
 - GitHub Actions pinned to commit SHAs; CodeQL and OpenSSF Scorecard added; Dependabot for actions and Python packages.
 
+[0.1.1]: https://github.com/abooddmour/trustforge-ai/releases/tag/v0.1.1
 [0.1.0]: https://github.com/abooddmour/trustforge-ai/releases/tag/v0.1.0

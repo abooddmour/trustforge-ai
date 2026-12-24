@@ -137,7 +137,7 @@ trustforge path/to/repo --sha "$(git -C path/to/repo rev-parse HEAD)" --offline 
 # or, to develop and run the tests
 git clone https://github.com/abooddmour/trustforge-ai && cd trustforge-ai
 pip install -e ".[dev]"
-pytest                          # 72 tests, including property-based ones (Rego parity needs `opa` on PATH)
+pytest                          # 99 tests, including property-based ones (Rego parity needs `opa` on PATH)
 python -m trustforge.cli samples --sha "$(git rev-parse HEAD)" --offline --markdown comment.md --trace trace.jsonl
 ```
 
@@ -162,7 +162,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: abooddmour/trustforge-ai@a8aab5340194e84d57c5f59b7b88d6ee1c0c1a67 # pin a commit SHA, never a branch
+      - uses: abooddmour/trustforge-ai@37fe12c4221443f3093d80053fb3b01b9ff97b65 # pin a commit SHA, never a branch
 ```
 
 It scans exactly the pull request's head commit in a clean worktree, limited to the files the pull request changed, posts the verdict as a comment and writes it to the job summary. By default it fails the check on REVIEW or BLOCK (`fail-on: review`), so nothing unreviewed goes green.
@@ -241,6 +241,7 @@ The full table, with the test behind each line, is in the [threat model](docs/TH
 - Tracing is local JSON lines, not Foundry portal or Application Insights tracing.
 - Without `--strict`, a model's REJECTED verdict is trusted: a pull request that talks the Challenger's model into rejecting a real finding can reach PASS. `--strict` (on by default in the action) closes this for high and critical findings. See the [threat model](docs/THREAT_MODEL.md).
 - The test sandbox is process-level containment only, not a security boundary. Run it inside an ephemeral CI runner.
+- Only findings on changed lines count. A change elsewhere that makes an old line dangerous (for example, removing its sanitisation) is not reported.
 - Python only, one benchmark, one model, 3 runs.
 
 ## Roadmap
