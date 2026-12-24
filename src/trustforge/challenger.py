@@ -46,7 +46,12 @@ def _context(root: Path, e, limit: int = 12000) -> str:
         text = (root / e.file).read_text(errors="replace")
     except Exception:  # noqa: BLE001 - unreadable file: fall back to the excerpt
         return e.excerpt
-    return text[:limit] if len(text) > limit else text
+    if len(text) <= limit:
+        return text
+    lines = split_lines(text)
+    start = sum(len(x) + 1 for x in lines[: e.line_start - 1])
+    begin = max(0, min(start - limit // 2, len(text) - limit))  # keep the flagged line inside the window
+    return text[begin : begin + limit]
 
 
 def challenge(claims: list[Claim], root: Path, llm: LLMProvider, changed: dict[str, set[int]] | None = None, strict: bool = False) -> list[Claim]:

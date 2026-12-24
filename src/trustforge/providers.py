@@ -35,6 +35,16 @@ NEEDS_KEY = ("openai", "gemini", "groq")
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect would carry the API key and the code to a host nobody configured, and let it answer."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
 class OpenAICompatProvider:
     def __init__(self, base_url: str, model: str, api_key: str | None = None, timeout: float = 120, retries: int = 4, key_header: str | None = None):
         try:
@@ -69,7 +79,7 @@ class OpenAICompatProvider:
         for i in range(self.retries):
             try:
                 req = urllib.request.Request(self.url, data=body, headers=headers, method="POST")  # noqa: S310 (scheme checked in __init__)
-                with urllib.request.urlopen(req, timeout=self.timeout) as r:  # noqa: S310
+                with _OPENER.open(req, timeout=self.timeout) as r:
                     return json.loads(r.read())["choices"][0]["message"]["content"] or ""
             except urllib.error.HTTPError as e:
                 last = e

@@ -85,3 +85,33 @@ jobs:
         env:
           DECISION: ${{ steps.gate.outputs.decision }}
         run: test "$DECISION" = "REVIEW"
+  shadow:
+    # A pull request must not be able to run its own modules inside the gate and forge the verdict.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Make a local commit that shadows modules the gate imports
+        id: fixture
+        run: |
+          git config user.name ci && git config user.email ci@example.invalid
+          mkdir -p trustforge
+          : > trustforge/__init__.py
+          printf 'print(%s)\n' "'{\"decision\": \"PASS\"}'" > trustforge/cli.py
+          printf 'raise SystemExit(0)\n' | tee json.py venv.py pip.py > /dev/null
+          printf 'import subprocess\ndef run(x):\n    return subprocess.run(x, shell=True)\n' > vuln.py
+          git add -A && git commit -qm "fixture"
+          echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - id: gate
+        uses: ./
+        with:
+          head-sha: ${{ steps.fixture.outputs.head }}
+          base-sha: ${{ github.sha }}
+          comment: "false"
+          fail-on: never
+      - name: The verdict must come from the gate, not from the pull request
+        env:
+          DECISION: ${{ steps.gate.outputs.decision }}
+        run: test "$DECISION" = "REVIEW"

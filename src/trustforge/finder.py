@@ -45,6 +45,8 @@ def parse_finding(reply: str) -> tuple[bool | None, int | None, str | None]:
 
 def find_candidates(root: Path, files: list[str], head_sha: str, llm: LLMProvider, limit: int = 25) -> list[Claim]:
     out: list[Claim] = []
+    if len(files) > limit:  # unaudited is unknown, and unknown is never PASS
+        out.append(Claim("finder:limit", "finder", f"model finder did not audit {len(files) - limit} file(s)", None, Severity.MEDIUM, (), ChallengeStatus.UNVERIFIED))
     for rel in files[:limit]:
         f = (root / rel).resolve()
         if root.resolve() not in f.parents or not f.is_file():
@@ -52,6 +54,8 @@ def find_candidates(root: Path, files: list[str], head_sha: str, llm: LLMProvide
         text = f.read_bytes().decode("utf-8", "replace")
         lines = split_lines(text)
         cid = f"finder:{rel}"
+        if len(text) > MAX_CHARS:
+            out.append(Claim(cid + ":tail", "finder", f"model finder read only the start of {rel}", None, Severity.MEDIUM, (), ChallengeStatus.UNVERIFIED))
         try:
             reply = llm.complete(FINDER_SYSTEM, text[:MAX_CHARS], "Audit this file.")
         except Exception:  # noqa: BLE001 - a failed finder still forces REVIEW

@@ -52,8 +52,9 @@ runs:
       env:
         ACTION_PATH: ${{ github.action_path }}
       run: |
-        python -m venv "$RUNNER_TEMP/tf-venv"
-        "$RUNNER_TEMP/tf-venv/bin/python" -m pip install --quiet --require-hashes -r "$ACTION_PATH/requirements/action.txt"
+        # -I / -P: never import from the current directory, which holds the pull request's own files.
+        python -I -m venv "$RUNNER_TEMP/tf-venv"
+        "$RUNNER_TEMP/tf-venv/bin/python" -I -m pip install --quiet --require-hashes -r "$ACTION_PATH/requirements/action.txt"
     - name: Run the gate
       id: gate
       shell: bash
@@ -93,7 +94,7 @@ runs:
           if ! have "$base"; then echo "::error::TrustForge: commit $base is not available; use actions/checkout with fetch-depth: 0"; exit 1; fi
           if ! mb="$(git merge-base "$base" "$head")"; then echo "::error::TrustForge: no shared history between $base and $head; use fetch-depth: 0"; exit 1; fi
           # Only the pull request's own changes; names unquoted; text forced so file attributes cannot hide a file.
-          git -c core.quotePath=false diff --text --no-ext-diff --no-textconv --no-color "$mb" "$head" -- > "$RUNNER_TEMP/tf.diff"
+          git -c core.quotePath=false diff --text --no-renames --ignore-submodules=none --no-ext-diff --no-textconv --no-color "$mb" "$head" -- > "$RUNNER_TEMP/tf.diff"
           args+=(--diff "$RUNNER_TEMP/tf.diff")
         fi
         if [ -n "$IN_PROVIDER" ]; then args+=(--provider "$IN_PROVIDER"); fi
@@ -103,10 +104,10 @@ runs:
 
         set +e
         (cd "$tree" && PATH="$RUNNER_TEMP/tf-venv/bin:$PATH" PYTHONPATH="$ACTION_PATH/src" \
-          "$RUNNER_TEMP/tf-venv/bin/python" -m trustforge.cli . "${args[@]}") > "$RUNNER_TEMP/tf-verdict.json"
+          "$RUNNER_TEMP/tf-venv/bin/python" -P -m trustforge.cli . "${args[@]}") > "$RUNNER_TEMP/tf-verdict.json"
         code=$?
         set -e
-        decision=$(python -c "import json,sys;print(json.load(open(sys.argv[1]))['decision'])" "$RUNNER_TEMP/tf-verdict.json")
+        decision=$("$RUNNER_TEMP/tf-venv/bin/python" -I -c "import json,sys;print(json.load(open(sys.argv[1]))['decision'])" "$RUNNER_TEMP/tf-verdict.json")
         case "$decision" in PASS|REVIEW|BLOCK) ;; *) echo "::error::TrustForge: unexpected verdict"; exit 1 ;; esac
         echo "decision=$decision" >> "$GITHUB_OUTPUT"
         echo "code=$code" >> "$GITHUB_OUTPUT"
@@ -119,7 +120,7 @@ runs:
         GITHUB_TOKEN: ${{ github.token }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
         ACTION_PATH: ${{ github.action_path }}
-      run: PYTHONPATH="$ACTION_PATH/src" "$RUNNER_TEMP/tf-venv/bin/python" "$ACTION_PATH/scripts/post_comment.py" "$RUNNER_TEMP/tf-comment.md"
+      run: PYTHONPATH="$ACTION_PATH/src" "$RUNNER_TEMP/tf-venv/bin/python" -P "$ACTION_PATH/scripts/post_comment.py" "$RUNNER_TEMP/tf-comment.md"
     - name: Enforce the verdict
       shell: bash
       env:

@@ -72,6 +72,8 @@ def changed_lines(diff: str) -> dict[str, set[int]]:
     ln = 0
     explained = True  # every `diff --git` section must end up placed, or the parse fails closed
 
+    if diff.strip() and not any(x.startswith(("diff --git ", "+++ ")) for x in split_lines(diff)):
+        raise DiffParseError("the input is not a unified diff")
     old_left = new_left = 0  # lines still owed by the current hunk: inside a hunk, everything is content
 
     def close_section() -> None:
@@ -112,7 +114,8 @@ def changed_lines(diff: str) -> dict[str, set[int]]:
                 out.setdefault(target, set()).add(WHOLE_FILE)
             explained = True
         elif cur is None and (line.startswith("rename to ") or line.startswith("copy to ")):
-            out.setdefault(_unquote(line.split(" to ", 1)[1].strip()), set())
+            # a new path brings its whole content with it (notes.txt renamed to app.py becomes runnable code)
+            out.setdefault(_unquote(line.split(" to ", 1)[1].strip()), set()).add(WHOLE_FILE)
             explained = True
         elif cur is None and line.startswith(_HEADER_ONLY):
             if not line.startswith("index "):

@@ -25,7 +25,19 @@ def _cell(text: str) -> str:
     return text.replace("|", "\\|").replace("\r", " ").replace("\n", " ").replace("@", "@\u200b")[:200]
 
 
+_LIMIT = 60000  # GitHub rejects comments over 65536 characters, which would leave an older verdict standing
+
+
 def render(verdict: Verdict, claims: list[Claim]) -> str:
+    body = _render(verdict, claims, claims, evidence=True)
+    shown = len(claims)
+    while len(body) > _LIMIT and shown >= 0:
+        body = _render(verdict, claims, claims[:shown], evidence=False)
+        shown = shown // 2 if shown else -1
+    return body[:_LIMIT]
+
+
+def _render(verdict: Verdict, every: list[Claim], claims: list[Claim], evidence: bool) -> str:
     out = [MARKER, f"## TrustForge verdict: **{_ICON[verdict.decision.value]}**",
            f"Commit `{verdict.commit_sha[:12]}`. A human still decides the merge.", ""]
     if claims:
@@ -34,13 +46,15 @@ def render(verdict: Verdict, claims: list[Claim]) -> str:
             loc = f"<code>{_cell(c.evidence[0].file)}:{c.evidence[0].line_start}</code>" if c.evidence else "no evidence"
             out.append(f"| {c.status.value} | {c.severity.value} | {_cell(c.cwe or '-')} | {loc} | {_cell(c.title)} |")
         out.append("")
-        for c in claims:
+        for c in claims if evidence else []:
             if c.evidence and c.evidence[0].excerpt:
                 e = c.evidence[0]
                 out += [f"<details><summary>Evidence for {_cell(c.id)} ({_cell(e.tool)} @ {e.commit_sha[:7]})</summary>\n",
                         _fence(e.excerpt), "</details>", ""]
+    if len(claims) < len(every) or not evidence:
+        out.append(f"_Shortened to fit a comment: {len(claims)} of {len(every)} findings listed, without evidence._\n")
     if verdict.reasons:
-        out += ["**Gate reasons**"] + [f"- {_cell(r)}" for r in verdict.reasons]
+        out += ["**Gate reasons**"] + [f"- {_cell(r)}" for r in verdict.reasons[: max(len(claims), 20)]]
     return "\n".join(out)
 
 

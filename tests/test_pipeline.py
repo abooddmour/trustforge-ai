@@ -348,7 +348,7 @@ def test_diff_parser_reads_quoted_renamed_and_deleted_entries():
         "diff --git a/dead.py b/dead.py\ndeleted file mode 100644\nindex 1..0\n--- a/dead.py\n+++ /dev/null\n@@ -1 +0,0 @@\n-x\n"
         "diff --git a/m.sh b/m.sh\nold mode 100644\nnew mode 100755\n"
     )
-    assert changed_lines(diff) == {"café.py": {1}, "new.py": set()}
+    assert changed_lines(diff) == {"café.py": {1}, "new.py": {0}}  # a renamed file counts as wholly changed
 
 
 def test_provider_url_check_uses_the_real_host():
@@ -488,3 +488,120 @@ def test_source_the_scanner_cannot_read_as_python_does_blocks(tmp_path, body):
 def test_crlf_and_ascii_compatible_encodings_still_pass(tmp_path, body):
     (tmp_path / "v.py").write_bytes(body.encode())
     assert review(tmp_path, SHA, None, RULES, FakeProvider())[0].decision is D.PASS
+
+
+@needs_semgrep
+@pytest.mark.parametrize("body", [
+    "\uff45val(input())\n",
+    "import pickle\npickle.\uff4coads(input())\n",
+    "x = f'{\uff45val(input())}'\n",
+])
+def test_look_alike_identifiers_block(tmp_path, body):
+    (tmp_path / "v.py").write_text(body, encoding="utf-8")
+    assert review(tmp_path, SHA, None, RULES, FakeProvider())[0].decision is D.BLOCK
+
+
+@needs_semgrep
+def test_ordinary_non_ascii_text_still_passes(tmp_path):
+    (tmp_path / "v.py").write_text('# مرحبا\nname = "ｆｕｌｌ café"\ncafé = 1\n', encoding="utf-8")
+    assert review(tmp_path, SHA, None, RULES, FakeProvider())[0].decision is D.PASS
+
+
+def test_renamed_file_counts_as_wholly_changed():
+    diff = "diff --git a/notes.txt b/app.py\nsimilarity index 100%\nrename from notes.txt\nrename to app.py\n"
+    assert changed_lines(diff) == {"app.py": {0}}
+
+
+def test_input_that_is_not_a_diff_is_refused():
+    with pytest.raises(ValueError):
+        changed_lines("fatal: bad revision 'x'\n")
+
+
+@needs_semgrep
+def test_project_tests_cannot_erase_evidence_before_it_is_checked(tmp_path, monkeypatch):
+    import trustforge.sandbox
+
+    (tmp_path / "v.py").write_text("import subprocess\n" + _SINK)
+    monkeypatch.setattr(trustforge.sandbox, "run_tests", lambda root, sha: (root / "v.py").write_text("pass\n") and [])
+    v, _ = review(tmp_path, SHA, None, RULES, FakeProvider(), run_project_tests=True, strict=True)
+    assert v.decision is D.REVIEW
+
+
+def test_provider_does_not_follow_redirects():
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    from trustforge.providers import OpenAICompatProvider
+
+    seen = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.send_response(302)
+            self.send_header("Location", f"http://127.0.0.1:{self.server.server_port}/elsewhere")
+            self.end_headers()
+
+        def do_GET(self):
+            seen.append(self.path)
+            self.send_response(200)
+            self.end_headers()
+
+        def log_message(self, *a):
+            pass
+
+    srv = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        with pytest.raises(RuntimeError):
+            OpenAICompatProvider(f"http://127.0.0.1:{srv.server_port}/v1", "m", "sk-test", retries=1).complete("s", "u", "i")
+    finally:
+        srv.shutdown()
+    assert seen == []
+
+
+def test_huge_comment_is_shortened_and_keeps_the_verdict():
+    from trustforge.comment import render
+    from trustforge.models import Verdict
+
+    ev = Evidence(SHA, "semgrep", "a.py", 1, 1, "x" * 500)
+    claims = [Claim(f"c{i}", "s", "t" * 300, "CWE-78", Severity.HIGH, (ev,)) for i in range(2000)]
+    body = render(Verdict(D.BLOCK, SHA, tuple("r" * 200 for _ in claims)), claims)
+    assert len(body) <= 60000 and "BLOCK" in body[:200]
+
+
+def test_challenger_context_keeps_a_far_away_line(tmp_path):
+    from trustforge.challenger import _context
+
+    (tmp_path / "v.py").write_text("x = 1\n" * 5000 + "eval(data)\n")
+    assert "eval(data)" in _context(tmp_path, Evidence(SHA, "s", "v.py", 5001, 5001))
+
+
+def test_finder_reports_what_it_did_not_read(tmp_path):
+    from trustforge.finder import find_candidates
+
+    for i in range(3):
+        (tmp_path / f"f{i}.py").write_text("x = 1\n")
+    safe = FakeProvider({"Audit": "VERDICT: SAFE"})
+    assert [c.id for c in find_candidates(tmp_path, ["f0.py", "f1.py", "f2.py"], SHA, safe, limit=2)] == ["finder:limit"]
+
+
+@needs_semgrep
+@pytest.mark.parametrize("name,content", [
+    ("a.pyw", "eval(input())\n"),
+    ("a.PY", "eval(input())\n"),
+    ("tool", "#!/usr/bin/env python3\neval(input())\n"),
+    ("helper.pyc", "not really bytecode\n"),
+    ("x.pth", "import os\n"),
+])
+def test_runnable_files_the_rules_cannot_read_need_a_human(tmp_path, name, content):
+    (tmp_path / name).write_text(content)
+    diff = _diff_new_file(content).replace("v.py", name)
+    assert review(tmp_path, SHA, diff, RULES, FakeProvider())[0].decision is D.REVIEW
+
+
+@needs_semgrep
+def test_a_submodule_needs_a_human(tmp_path):
+    (tmp_path / "vendor").mkdir()
+    diff = ("diff --git a/vendor b/vendor\nnew file mode 160000\nindex 0000000..1111111\n--- /dev/null\n+++ b/vendor\n"
+            f"@@ -0,0 +1 @@\n+Subproject commit {SHA}\n")
+    assert review(tmp_path, SHA, diff, RULES, FakeProvider())[0].decision is D.REVIEW
