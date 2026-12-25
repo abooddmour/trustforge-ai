@@ -89,3 +89,8 @@
 ## 2026-12-24 — Penetration test and fixes
 - Attacked the gate in a sandbox (two adversarial reviews, bandit, zizmor, pip-audit, a diff-parser fuzzer with 1471 real git diffs). Fixed the fail-open paths listed in CHANGELOG 0.1.1, each with a regression test; the attack scripts were replayed against the fix. 99 tests pass.
 - Open: known limits in the threat model; Dependabot alerts for mcp and wcmatch, pinned by the current semgrep release.
+
+## 2026-12-25 — Second attack round before 0.1.1
+- Two more adversarial reviews of the code to be released. Fixed: git attributes rewriting files on checkout, byte order mark, symlink target edit, two rule gaps (SQL literal concatenation, unsafe YAML loaders), the `strict` input, localhost through a proxy. Attack scripts replayed. 108 tests pass.
+- Static benchmark re-run with the new rules: deserialization goes from 13/7 to 18/12 (true/false positives), overall recall 60.6% to 64.6%, precision 62.1% to 61.2%. Published results are left as measured with the 0.1.0 rules.
+- Still open: only findings on changed lines count (a deletion that reactivates old code passes), no data-flow analysis in the rules, no live model test.

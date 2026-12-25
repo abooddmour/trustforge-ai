@@ -10,6 +10,15 @@ rules:
           - pattern: $C.execute("..." % ..., ...)
           - pattern: $C.execute("..." + ..., ...)
           - pattern: $C.execute("...".format(...), ...)
+          - patterns:
+              # adjacent literals ("SELECT " f"... {x}") are one f-string that the pattern above does not match
+              - pattern: $C.execute($Q, ...)
+              - metavariable-pattern:
+                  metavariable: $Q
+                  pattern: f"..."
+              - metavariable-regex:
+                  metavariable: $Q
+                  regex: ^[rRfFuU]*["']
   - id: tf-shell-injection
     languages: [python]
     severity: ERROR
@@ -37,8 +46,16 @@ rules:
     severity: WARNING
     message: yaml.load without a safe loader
     metadata: {cwe: "CWE-502", tf_severity: medium}
-    patterns:
+    pattern-either:
       - pattern: yaml.load($X)
+      - pattern: yaml.unsafe_load(...)
+      - pattern: yaml.unsafe_load_all(...)
+      - pattern: yaml.load($X, Loader=yaml.Loader)
+      - pattern: yaml.load($X, Loader=yaml.CLoader)
+      - pattern: yaml.load($X, Loader=yaml.UnsafeLoader)
+      - pattern: yaml.load($X, Loader=yaml.CUnsafeLoader)
+      - pattern: yaml.load($X, yaml.Loader)
+      - pattern: yaml.load($X, yaml.UnsafeLoader)
   - id: tf-weak-hash
     languages: [python]
     severity: WARNING

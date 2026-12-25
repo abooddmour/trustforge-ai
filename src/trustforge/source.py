@@ -14,7 +14,7 @@ import unicodedata
 from pathlib import Path
 
 _LONE_CR = re.compile(rb"\r(?!\n)")
-_ASCII_COMPATIBLE = {"utf-8", "utf-8-sig", "ascii", "iso8859-1", "cp1252"}
+_ASCII_COMPATIBLE = {"utf-8", "ascii", "iso8859-1", "cp1252"}
 
 
 def split_lines(text: str) -> list[str]:
@@ -39,6 +39,8 @@ def unreadable_reason(data: bytes) -> str | None:
     """Why Python would read this source differently from the scanner, or None if they agree."""
     if _LONE_CR.search(data):
         return "a lone carriage return (Python treats it as a new line, the scanner does not)"
+    if data.startswith(codecs.BOM_UTF8):
+        return "a byte order mark (the scanner can miss code on the first line; save the file without it)"
     try:
         name = tokenize.detect_encoding(io.BytesIO(data).readline)[0]
         if codecs.lookup(name).name not in _ASCII_COMPATIBLE:

@@ -98,7 +98,8 @@ runs:
           args+=(--diff "$RUNNER_TEMP/tf.diff")
         fi
         if [ -n "$IN_PROVIDER" ]; then args+=(--provider "$IN_PROVIDER"); fi
-        if [ "$IN_STRICT" = "true" ]; then args+=(--strict); fi
+        # anything but an explicit "false" stays strict
+        if [ "${IN_STRICT,,}" != "false" ]; then args+=(--strict); fi
         if [ -n "$IN_MODEL" ]; then export TF_MODEL="$IN_MODEL"; fi
         if [ -n "$IN_ENDPOINT" ]; then export TF_ENDPOINT="$IN_ENDPOINT"; fi
 

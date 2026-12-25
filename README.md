@@ -102,6 +102,7 @@ What the numbers say, and what they do not:
 - The single agent finds almost everything, but with lower precision and without commit-bound evidence or a fail-closed gate.
 - The hybrid recovers most of the lost recall with the highest precision. It was defined before it ran and was not tuned on results, but it lives in the evaluation harness only. The production pipeline now has an optional model finder (`--find`) built on the same idea, and it has not been benchmarked yet.
 - One benchmark, one model, 3 runs: differences of a few points are within noise.
+- These numbers were measured with the 0.1.0 rule set. 0.1.1 also flags unsafe YAML loaders and has not been re-benchmarked with a model.
 
 <details>
 <summary><b>First single runs, method and commands</b></summary>
@@ -137,7 +138,7 @@ trustforge path/to/repo --sha "$(git -C path/to/repo rev-parse HEAD)" --offline 
 # or, to develop and run the tests
 git clone https://github.com/abooddmour/trustforge-ai && cd trustforge-ai
 pip install -e ".[dev]"
-pytest                          # 99 tests, including property-based ones (Rego parity needs `opa` on PATH)
+pytest                          # 108 tests, including property-based ones (Rego parity needs `opa` on PATH)
 python -m trustforge.cli samples --sha "$(git rev-parse HEAD)" --offline --markdown comment.md --trace trace.jsonl
 ```
 

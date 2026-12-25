@@ -43,6 +43,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 _OPENER = urllib.request.build_opener(_NoRedirect)
+_LOCAL_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)  # this machine: never via a proxy
 
 
 class OpenAICompatProvider:
@@ -59,6 +60,7 @@ class OpenAICompatProvider:
             raise ValueError("TF_ENDPOINT must not contain credentials, a query or a fragment")
         if scheme == "http" and host not in LOCAL_HOSTS:
             raise ValueError("refusing plain http to a remote host (code and keys would travel unencrypted); use https")
+        self.opener = _LOCAL_OPENER if host in LOCAL_HOSTS else _OPENER
         base_url = urllib.parse.urlunsplit((scheme, u.netloc, u.path, "", ""))
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.model, self.key, self.timeout, self.retries, self.key_header = model, api_key, timeout, retries, key_header
@@ -79,7 +81,7 @@ class OpenAICompatProvider:
         for i in range(self.retries):
             try:
                 req = urllib.request.Request(self.url, data=body, headers=headers, method="POST")  # noqa: S310 (scheme checked in __init__)
-                with _OPENER.open(req, timeout=self.timeout) as r:
+                with self.opener.open(req, timeout=self.timeout) as r:
                     return json.loads(r.read())["choices"][0]["message"]["content"] or ""
             except urllib.error.HTTPError as e:
                 last = e

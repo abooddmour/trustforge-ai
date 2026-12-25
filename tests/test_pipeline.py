@@ -605,3 +605,58 @@ def test_a_submodule_needs_a_human(tmp_path):
     diff = ("diff --git a/vendor b/vendor\nnew file mode 160000\nindex 0000000..1111111\n--- /dev/null\n+++ b/vendor\n"
             f"@@ -0,0 +1 @@\n+Subproject commit {SHA}\n")
     assert review(tmp_path, SHA, diff, RULES, FakeProvider())[0].decision is D.REVIEW
+
+
+def test_localhost_models_are_never_reached_through_a_proxy():
+    from trustforge import providers
+
+    local = providers.OpenAICompatProvider("http://localhost:11434/v1", "m")
+    assert local.opener is providers._LOCAL_OPENER
+    assert providers.OpenAICompatProvider("https://api.example.com/v1", "m").opener is providers._OPENER
+
+
+def _git(path, *args):
+    import subprocess
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", *args], cwd=path, check=True, capture_output=True)
+
+
+@needs_semgrep
+@pytest.mark.parametrize("attribute", ["working-tree-encoding=UTF-7", "filter=lfs"])
+def test_attributes_that_rewrite_python_files_block(tmp_path, attribute):
+    (tmp_path / "app.py").write_text("x = 1\n")
+    (tmp_path / ".gitattributes").write_text(f"*.py {attribute}\n")
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "add", "-A")
+    # only .gitattributes is "changed": an already merged file must not be rewritten behind the gate's back
+    v, _ = review(tmp_path, SHA, _new_file_diff(".gitattributes"), RULES, FakeProvider())
+    assert v.decision is D.BLOCK
+
+
+@needs_semgrep
+def test_byte_order_mark_cannot_hide_the_first_line(tmp_path):
+    (tmp_path / "app.py").write_bytes(b"\xef\xbb\xbfeval(input())\n")
+    v, _ = review(tmp_path, SHA, _new_file_diff("app.py"), RULES, FakeProvider())
+    assert v.decision is D.BLOCK
+
+
+@needs_semgrep
+def test_editing_the_target_of_a_python_symlink_is_not_a_pass(tmp_path):
+    (tmp_path / "old.txt").write_text("eval(input())\n")
+    (tmp_path / "app.py").symlink_to("old.txt")
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "add", "-A")
+    v, _ = review(tmp_path, SHA, _new_file_diff("old.txt"), RULES, FakeProvider())
+    assert v.decision is D.BLOCK
+
+
+@needs_semgrep
+@pytest.mark.parametrize("code", [
+    'def q(c, n):\n    c.execute("SELECT * FROM u "\n              f"WHERE n = \'{n}\'")\n',
+    "import yaml\nyaml.unsafe_load(input())\n",
+    "import yaml\nyaml.load(input(), Loader=yaml.UnsafeLoader)\n",
+    "import yaml\nyaml.load(input(), yaml.Loader)\n",
+])
+def test_rules_catch_implicit_concatenation_and_unsafe_yaml(tmp_path, code):
+    (tmp_path / "app.py").write_text(code)
+    v, _ = review(tmp_path, SHA, _new_file_diff("app.py"), RULES, FakeProvider())
+    assert v.decision is not D.PASS

@@ -2,7 +2,7 @@
 
 All notable changes to this project are listed here. Dates are in day/month/year.
 
-## [0.1.1] - 24/12/2026
+## [0.1.1] - 25/12/2026
 
 Security release. A penetration test of 0.1.0 found ways for a pull request to reach PASS; upgrade and move the action pin.
 
@@ -14,6 +14,11 @@ Security release. A penetration test of 0.1.0 found ways for a pull request to r
 - With `--run-tests`, the project's tests could edit evidence before it was checked.
 - The model provider client followed redirects, which sent the API key to another host.
 - Very long results could exceed GitHub's comment size and leave an older verdict in place.
+- A `.gitattributes` with `working-tree-encoding` could make the gate judge different bytes than the ones that run. Such files, and `filter` attributes on Python files, now BLOCK.
+- A byte order mark could hide a call on the first line (it now BLOCKs), and editing the target of a `.py` symlink was not scanned (it now BLOCKs).
+- The rules missed SQL built from adjacent string literals and unsafe YAML loaders.
+- A `strict` value other than `true` (such as `True`) turned strict mode off; only `false` does now.
+- Requests to a `localhost` model could go through an HTTP proxy.
 
 ## [0.1.0] - 22/12/2026
 

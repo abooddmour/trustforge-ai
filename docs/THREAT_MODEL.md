@@ -25,6 +25,8 @@
 | Line numbers disagree between git, the scanner and the evidence check | Lines are split on `\n` only; diff hunks are read by their declared length | `test_unusual_line_separators_cannot_shift_a_finding_out_of_the_diff`, `test_added_line_that_looks_like_a_file_header_is_content` |
 | Source that Python reads differently from the scanner (look-alike names, lone CR, UTF-7) | The scan fails, which BLOCKs | `test_look_alike_identifiers_block`, `test_source_the_scanner_cannot_read_as_python_does_blocks` |
 | Code the rules never read (submodule, `.pyc`, `.pyw`, script without extension), renamed files | REVIEW; a renamed file counts as wholly changed | `test_runnable_files_the_rules_cannot_read_need_a_human`, `test_a_submodule_needs_a_human`, `test_renamed_file_counts_as_wholly_changed` |
+| Git attributes rewrite Python files on checkout (`working-tree-encoding`, `filter`) | The committed attributes are read and such a file BLOCKs | `test_attributes_that_rewrite_python_files_block` |
+| A byte order mark or a `.py` symlink hides a change from the rules | Both BLOCK | `test_byte_order_mark_cannot_hide_the_first_line`, `test_editing_the_target_of_a_python_symlink_is_not_a_pass` |
 | A model endpoint redirects the request | Redirects are refused, so the key and code stay with the configured host | `test_provider_does_not_follow_redirects` |
 
 ## Known limits
