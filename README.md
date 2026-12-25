@@ -11,9 +11,9 @@
   <a href="https://github.com/abooddmour/trustforge-ai/actions/workflows/ci.yml"><img src="https://github.com/abooddmour/trustforge-ai/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/abooddmour/trustforge-ai/actions/workflows/codeql.yml"><img src="https://github.com/abooddmour/trustforge-ai/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/abooddmour/trustforge-ai"><img src="https://api.scorecard.dev/projects/github.com/abooddmour/trustforge-ai/badge" alt="OpenSSF Scorecard"></a>
-  <img src="https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-3776AB" alt="Python 3.10 to 3.13">
-  <img src="https://img.shields.io/badge/gate-fail--closed-3FB68B" alt="fail-closed gate">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2DD4BF" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-14201B" alt="Python 3.10 to 3.13">
+  <img src="https://img.shields.io/badge/gate-fail--closed-14201B" alt="fail-closed gate">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-14201B" alt="MIT license"></a>
 </p>
 
 <p align="center">
@@ -29,7 +29,7 @@ Someone still has to decide whether a change written by an AI coding tool is saf
 **TrustForge AI treats both as untrusted and lets code, not a model, make the final call.** Agents propose findings. With a model configured, an independent Challenger tries to refute each one; without one, every finding goes to a human. A deterministic, fail-closed Policy Gate decides **PASS**, **REVIEW** or **BLOCK**, and a human merges.
 
 <p align="center">
-  <img src="docs/demo.gif" alt="Three real offline runs: a vulnerable change gives REVIEW, a clean change gives PASS, a missing scanner gives BLOCK" width="100%">
+  <img src="docs/demo.gif" alt="Three real offline runs: a vulnerable change gives REVIEW, a clean change gives PASS, a missing scanner gives BLOCK" width="800">
 </p>
 
 ## Highlights
@@ -44,30 +44,14 @@ Someone still has to decide whether a change written by an AI coding tool is saf
 
 ## How it works
 
-```mermaid
-flowchart LR
-    PR([Pull request diff]) --> O[Orchestrator<br/>fixed order, no model in control]
-    O --> S[Security Reviewer<br/>Semgrep + evidence at commit SHA]
-    O --> T[Engineering and Test agent<br/>sandboxed test run]
-    O -. optional .-> F[Model finder<br/>severity capped at medium]
-    S --> C[Challenger<br/>VERIFIED / REJECTED / UNVERIFIED]
-    T --> C
-    F --> C
-    C --> G{Policy Gate<br/>Python = Rego, fail-closed}
-    G -->|no live claims| P([PASS])
-    G -->|unverified or low/medium| R([REVIEW])
-    G -->|verified high or any failure| B([BLOCK])
-    P --> H[PR comment, a human merges]
-    R --> H
-    B --> H
-
-    classDef pass fill:#3FB68B22,stroke:#3FB68B,color:#2E8F6C
-    classDef review fill:#F2B54422,stroke:#F2B544,color:#B57A0C
-    classDef block fill:#E5484D22,stroke:#E5484D,color:#D33A3F
-    class P pass
-    class R review
-    class B block
-```
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/pipeline-dark-mobile.png">
+    <source media="(max-width: 600px)" srcset="docs/assets/pipeline-light-mobile.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/pipeline-dark.png">
+    <img src="docs/assets/pipeline-light.png" width="100%" alt="Pipeline: the pull request diff goes to a Semgrep security review, an optional test run and an optional model finder capped at medium severity. A Challenger confirms, rejects or leaves each claim unverified. A fail-closed policy gate answers PASS when no live claims remain, BLOCK for a verified high or critical claim or any failure, and REVIEW otherwise. A person merges.">
+  </picture>
+</p>
 
 Three rules hold the design together:
 
@@ -90,7 +74,14 @@ The gate exists twice, in Python ([`policy.py`](src/trustforge/policy.py)) and i
 
 Benchmark: [OWASP Benchmark for Python](https://github.com/OWASP-Benchmark/BenchmarkPython) v0.1 (GPL-3.0, not included in this repository), the 294 tests in the 5 categories the rules cover (sqli, cmdi, codeinj, deserialization, hash). Model: gpt-4.1-mini on Microsoft Foundry.
 
-<p align="center"><img src="docs/assets/results.png" alt="Precision and false positives per variant, 3-run mean" width="88%"></p>
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/results-dark-mobile.png">
+    <source media="(max-width: 600px)" srcset="docs/assets/results-light-mobile.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/results-dark.png">
+    <img src="docs/assets/results-light.png" width="100%" alt="Precision, recall and false positives for four variants: static only 62.1%, 60.6%, 47; single agent 70.7%, 99.2%, 52; TrustForge v2 78.2%, 51.4%, 18; hybrid (evaluation only) 81.3%, 86.6%, 25.">
+  </picture>
+</p>
 
 ### Repeated runs (3 runs per model variant)
 

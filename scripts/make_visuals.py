@@ -106,19 +106,98 @@ png(social, f"{REPO}/docs/assets/social-preview.png", 1280)
 png(social, f"{REPO}/site/assets/social-preview.png", 1280)
 png(social, f"{LI}/cover-1280x640.png", 1280)
 
-# results chart (3-run means; static is one deterministic run)
-rows = [("Static only", 62.1, 60.6, 47), ("Single agent", 70.7, 99.2, 52), ("TrustForge v2", 78.2, 51.4, 18), ("Hybrid (eval)", 81.3, 86.6, 25)]
-body = T(60, 80, "Measured on the OWASP Benchmark for Python", 44, up=True) + T(60, 118, "294 cases, gpt-4.1-mini on Microsoft Foundry. Model-backed variants: mean of 3 runs.", 22, fill=INK2, fam=B, w=400)
-for i, (n, p, r, fp) in enumerate(rows):
-    y = 170 + i * 165
-    body += T(60, y + 30, n, 30, up=True)
-    for j, (lab, v, mx, col, txt) in enumerate([("Precision", p, 100, INK, f"{p}%"), ("Recall", r, 100, INK, f"{r}%"), ("False positives", fp, 52, DANGER, str(fp))]):
-        yy = y + 50 + j * 34
-        body += T(60, yy + 19, lab, 20, fill=INK2, fam=B, w=400)
-        body += f'<rect x="260" y="{yy}" width="1100" height="22" rx="3" fill="{PLATE2}"/><rect x="260" y="{yy}" width="{1100 * v / mx:.0f}" height="22" rx="3" fill="{col}"/>'
-        body += T(1540, yy + 19, txt, 22, fam=M, w=400, anchor="end")
-body += T(60, 860, "False-positive bars are scaled to the highest count (52). Recall fell from 60.6% to 51.4% in v2; the hybrid exists only in the evaluation harness.", 20, fill=INK3, fam=B, w=400)
-png(svg(1600, 900, body), f"{REPO}/docs/assets/results.png", 1600)
+# the README diagrams share the banner's card, track, lamps and type
+def rail(pts, t, dashed=False):
+    d = "M" + " L".join(f"{x} {y}" for x, y in pts)
+    dash = ' stroke-dasharray="12 10"' if dashed else ""
+    return f'<path d="{d}" fill="none" stroke="{t["rail"]}" stroke-width="5" stroke-linejoin="round"{dash}/>'
+def arrow(x, y, t, down=False):
+    pts = f"{x - 10},{y - 14} {x + 10},{y - 14} {x},{y}" if down else f"{x - 14},{y - 10} {x - 14},{y + 10} {x},{y}"
+    return f'<polygon points="{pts}" fill="{t["rail"]}"/>'
+def station(x, y, w, h, title_, notes, t, dashed=False, strong=False):
+    dash = ' stroke-dasharray="10 8"' if dashed else ""
+    out = (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{t["plate"]}" stroke="{t["fg"] if strong else t["rail"]}" '
+           f'stroke-width="{5 if strong else 3}"{dash}/>')
+    top = y + (h - (34 + len(notes) * 27)) / 2 + 28
+    out += T(x + w / 2, round(top), title_, 32, fill=t["fg"], anchor="middle", up=True, ls=1)
+    for i, n in enumerate(notes):
+        out += T(x + w / 2, round(top + 32 + i * 27), n, 21, fill=t["sub"], fam=B, w=400, anchor="middle")
+    return out
+for name, t in THEMES.items():
+    t["plate"] = PLATE if name == "light" else "#1F2D27"
+VERDICTS = [("Pass", GREEN, ["no live claims"]), ("Review", AMBER, ["any other claim:", "unverified, low or medium"]),
+            ("Block", RED, ["verified high or critical,", "or scanner/agent failure"])]
+SOURCES = [("Security review", ["Semgrep, evidence at the SHA"], False), ("Test run", ["optional, --run-tests"], True),
+           ("Model finder", ["optional, medium at most"], True)]
+def pipeline_wide(t):
+    out = station(40, 190, 190, 130, "Diff", ["pull request,", "head commit"], t)
+    for i, (title_, notes, optional) in enumerate(SOURCES):
+        y = 55 + i * 150
+        out = (rail([(230, 255), (262, 255), (262, y + 50), (300, y + 50)], t, optional)
+               + rail([(610, y + 50), (648, y + 50), (648, 255), (686, 255)], t, optional) + out
+               + station(300, y, 310, 100, title_, notes, t, dashed=optional) + arrow(298, y + 50, t))
+    out += arrow(686, 255, t) + station(688, 190, 220, 130, "Challenger", ["confirms, rejects or", "leaves unverified"], t)
+    out += rail([(908, 255), (946, 255)], t) + arrow(948, 255, t)
+    out += station(950, 190, 290, 130, "Policy gate", ["plain code, Python", "and Rego, fail-closed"], t, strong=True)
+    out += rail([(1095, 320), (1095, 496), (385, 496)], t)
+    for i, (word, color, notes) in enumerate(VERDICTS):
+        x = 250 + i * 290
+        out += f'<rect x="{x}" y="534" width="270" height="140" rx="10" fill="#0B110E" stroke="{t["edge"]}" stroke-width="3"/>'
+        out += lamp(x + 44, 574, 18, color, True) + T(x + 80, 587, word, 36, fill="#F4F6F2", up=True, ls=1)
+        out += lines(x + 20, 626, notes, 20, lh=1.3, fill="#C3CBC5", fam=B, w=400)
+        out += rail([(x + 135, 496), (x + 135, 532)], t) + arrow(x + 135, 532, t, down=True)
+    out += lines(1124, 586, ["The verdict", "goes on the", "pull request.", "A person", "merges."], 21, lh=1.25, fill=t["sub"], fam=B, w=400)
+    return card(1280, 710, out, t)
+def pipeline_phone(t):
+    def step(y, h, title_, notes, **k):
+        return station(110, y, 500, h, title_, notes, t, **k)
+    def down(a, b):
+        return rail([(360, a), (360, b - 2)], t) + arrow(360, b, t, down=True)
+    out = step(36, 100, "Diff", ["pull request, head commit"]) + down(136, 176)
+    out += f'<rect x="70" y="178" width="580" height="370" rx="14" fill="none" stroke="{t["edge"]}" stroke-width="3"/>'
+    for i, (title_, notes, optional) in enumerate(SOURCES):
+        out += step(198 + i * 115, 100, title_, notes, dashed=optional)
+    out += down(548, 590) + step(590, 100, "Challenger", ["confirms, rejects or leaves unverified"]) + down(690, 732)
+    out += step(732, 100, "Policy gate", ["plain code, Python and Rego, fail-closed"], strong=True) + down(832, 874)
+    out += f'<rect x="70" y="876" width="580" height="360" rx="14" fill="#0B110E" stroke="{t["edge"]}" stroke-width="3"/>'
+    for i, (word, color, notes) in enumerate(VERDICTS):
+        y = 930 + i * 112
+        out += lamp(125, y, 24, color, True) + T(175, y + 14, word, 40, fill="#F4F6F2", up=True, ls=1)
+        out += lines(330, y - 2 if len(notes) > 1 else y + 8, notes, 22, lh=1.3, fill="#C3CBC5", fam=B, w=400)
+    out += T(360, 1288, "The verdict goes on the pull request.", 28, fill=t["fg"], fam=B, w=400, anchor="middle")
+    out += T(360, 1324, "A person merges.", 28, fill=t["fg"], fam=B, w=400, anchor="middle")
+    return card(720, 1354, out, t)
+
+# results chart (3-run means; static is one deterministic run). TrustForge v2 is the emphasised row.
+ROWS = [("Static only", 62.1, 60.6, 47), ("Single agent", 70.7, 99.2, 52), ("TrustForge v2", 78.2, 51.4, 18), ("Hybrid (eval only)", 81.3, 86.6, 25)]
+PANELS = [("Precision", 1, 100, "{}%"), ("Recall", 2, 100, "{}%"), ("False positives", 3, 52, "{}")]
+def panel(x, y, w, label, col, top, fmt, t, size):
+    out = T(x, y, label, size + 8, fill=t["fg"], up=True, ls=1)
+    if col == 3:
+        out += T(x + w, y, "lower is better", size - 3, fill=t["sub"], fam=B, w=400, anchor="end")
+    for i, row in enumerate(ROWS):
+        ours = row[0] == "TrustForge v2"
+        yy = y + 24 + i * (size + 44)
+        out += T(x, yy + size, row[0], size, fill=t["fg"] if ours else t["sub"], fam=B, w=700 if ours else 400)
+        out += T(x + w, yy + size, fmt.format(row[col]), size + 2, fill=t["fg"], fam=M, w=400, anchor="end")
+        bw = w * row[col] / top
+        out += f'<rect x="{x}" y="{yy + size + 9}" width="{w}" height="14" rx="4" fill="{t["plate"]}"/>'
+        out += f'<rect x="{x}" y="{yy + size + 9}" width="{bw:.0f}" height="14" rx="4" fill="{t["fg"] if ours else t["muted"]}"/>'
+    return out
+for name, t in THEMES.items():
+    t["muted"] = "#7C877F" if name == "light" else "#72807A"
+NOTE = ["OWASP Benchmark for Python, 294 cases, gpt-4.1-mini on Microsoft Foundry.",
+        "Model variants are the mean of 3 runs. Measured with the 0.1.0 rules."]
+for name, t in THEMES.items():
+    wide = "".join(panel(48 + i * 416, 64, 352, *p, t, 20) for i, p in enumerate(PANELS))
+    wide += lines(48, 386, [" ".join(NOTE)], 17, fill=t["sub"], fam=B, w=400)
+    png(card(1280, 420, wide, t), f"{REPO}/docs/assets/results-{name}.png", 2560)
+    phone = "".join(panel(48, 72 + i * 390, 624, *p, t, 28) for i, p in enumerate(PANELS))
+    phone += lines(48, 1236, ["OWASP Benchmark for Python, 294 cases,", "gpt-4.1-mini on Microsoft Foundry.",
+                              "Model variants: mean of 3 runs.", "Measured with the 0.1.0 rules."], 26, lh=1.35, fill=t["sub"], fam=B, w=400)
+    png(card(720, 1370, phone, t), f"{REPO}/docs/assets/results-{name}-mobile.png", 1440)
+    png(pipeline_wide(t), f"{REPO}/docs/assets/pipeline-{name}.png", 2560)
+    png(pipeline_phone(t), f"{REPO}/docs/assets/pipeline-{name}-mobile.png", 1440)
 
 # LinkedIn carousel 1080x1350
 W, H, N = 1080, 1350, 8

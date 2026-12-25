@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TrustForge AI: a fail-closed gate for AI-written pull requests</title>
 <meta name="description" content="Every finding must point at a real line in a real commit, or a human looks. An evidence-bound, fail-closed gate for AI-written pull requests, measured on the OWASP Benchmark for Python.">
-<meta name="theme-color" content="#E8EBE3">
+<meta name="theme-color" content="#E8EBE3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14201B" media="(prefers-color-scheme: dark)">
 <meta property="og:title" content="TrustForge AI">
 <meta property="og:description" content="The signal stays red until the evidence says otherwise. An evidence-bound, fail-closed gate for AI-written pull requests.">
 <meta property="og:image" content="https://abooddmour.github.io/trustforge-ai/assets/social-preview.png">
@@ -27,11 +28,24 @@
   --paper:#E8EBE3; --plate:#DADFD3; --plate-2:#C9CFC0; --rule:#A9B1A2;
   --ink:#14201B; --ink-2:#3B4842; --ink-3:#56625B;
   --danger:#B3241B; --caution:#8A5300; --clear:#1B6B3E;
+  --panel:#14201B; --panel-ink:#E8EBE3; --muted:#7C877F;
   --lamp-red:#E0362A; --lamp-amber:#F0A800; --lamp-green:#22B35E; --lamp-off:#2A332E;
   --display:"Barlow Condensed","Barlow Fallback",sans-serif;
   --body:"Atkinson Hyperlegible",system-ui,sans-serif;
   --mono:"JetBrains Mono",ui-monospace,monospace;
   --ease:cubic-bezier(.16,1,.3,1);
+}
+/* night: the same signal box, lights off. Panels stay dark, so their colours do not follow --ink. */
+@media (prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;
+    --paper:#14201B; --plate:#1F2D27; --plate-2:#2C3A33; --rule:#3B4A43;
+    --ink:#E8EBE3; --ink-2:#C3CBC5; --ink-3:#9AA6A0;
+    --danger:#FF7A6E; --caution:#FFC94D; --clear:#6BE39B;
+    --panel:#0B110E; --muted:#72807A;
+  }
+  .stop.gate .post{color:#14201B}
+  .btn.solid:hover{color:#14201B}
 }
 *{box-sizing:border-box}
 html{background:var(--paper);color:var(--ink);font:400 112.5%/1.6 var(--body);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
@@ -50,6 +64,7 @@ code,pre,.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0;border-bottom:2px solid var(--ink)}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:700 26px/1 var(--display);letter-spacing:.01em;text-transform:uppercase}
 .brand img{width:34px;height:34px}
+@media (prefers-color-scheme:dark){.brand img{background:#E8EBE3;border-radius:6px;padding:2px}}
 .top nav{display:flex;gap:22px;flex-wrap:wrap}
 .top nav a{font:500 19px/1 var(--display);text-transform:uppercase;letter-spacing:.04em;text-decoration:none}
 .top nav a:hover{text-decoration:underline;text-decoration-color:var(--danger)}
@@ -68,7 +83,7 @@ h1 .red{color:var(--danger)}
 .facts b{display:block;font:700 30px/1 var(--display);color:var(--ink);letter-spacing:.01em}
 
 /* the signal box */
-.box{border:0;background:var(--ink);color:var(--paper);border-radius:6px;padding:26px 26px 22px;box-shadow:0 18px 40px -18px rgba(20,32,27,.55)}
+.box{border:0;background:var(--panel);color:var(--panel-ink);border-radius:6px;padding:26px 26px 22px;box-shadow:0 18px 40px -18px rgba(20,32,27,.55)}
 .box-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid #3a4741;padding-bottom:12px;margin-bottom:20px}
 .box-head h2{font:700 22px/1 var(--display);text-transform:uppercase;letter-spacing:.06em;margin:0}
 .box-head span{font:400 13px/1.2 var(--mono);color:#B9C2BC}
@@ -87,11 +102,11 @@ h1 .red{color:var(--danger)}
 .describer li.in{opacity:1;transform:none}
 .describer li b{color:#8FA39A;font-weight:400;text-transform:uppercase;letter-spacing:.06em}
 .levers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:20px}
-.lever{appearance:none;border:0;background:#26302B;color:var(--paper);border-radius:4px;padding:10px 6px 9px;cursor:pointer;text-align:center;font:500 14px/1.15 var(--display);text-transform:uppercase;letter-spacing:.03em;transition:background .25s var(--ease),transform .25s var(--ease)}
+.lever{appearance:none;border:0;background:#26302B;color:var(--panel-ink);border-radius:4px;padding:10px 6px 9px;cursor:pointer;text-align:center;font:500 14px/1.15 var(--display);text-transform:uppercase;letter-spacing:.03em;transition:background .25s var(--ease),transform .25s var(--ease)}
 .lever .n{display:block;font:700 22px/1 var(--display);margin-bottom:4px;color:#8FA39A}
 .lever:hover{background:#34413B}
-.lever[aria-pressed="true"]{background:var(--paper);color:var(--ink);transform:translateY(-3px)}
-.lever[aria-pressed="true"] .n{color:var(--danger)}
+.lever[aria-pressed="true"]{background:#E8EBE3;color:#14201B;transform:translateY(-3px)}
+.lever[aria-pressed="true"] .n{color:#B3241B}
 .box-foot{margin:14px 0 0;font-size:13.5px;color:#B9C2BC}
 
 /* sections */
@@ -129,8 +144,8 @@ h3{font:700 26px/1.05 var(--display);text-transform:uppercase;letter-spacing:.02
 .meter{display:grid;gap:5px}
 .meter div{display:grid;grid-template-columns:86px 1fr 64px;align-items:center;gap:10px;font-size:14px;color:var(--ink-2)}
 .meter i{display:block;height:12px;background:var(--plate-2);border-radius:2px;position:relative;overflow:hidden}
-.meter i::after{content:"";position:absolute;inset:0;width:var(--w);background:var(--ink);transform-origin:left;transform:scaleX(var(--s,1));transition:transform 1.1s var(--ease)}
-.meter .fp i::after{background:var(--danger)}
+.meter i::after{content:"";position:absolute;inset:0;width:var(--w);background:var(--muted);transform-origin:left;transform:scaleX(var(--s,1));transition:transform 1.1s var(--ease)}
+.bar-row.ours .meter i::after{background:var(--ink)}
 .meter .num{text-align:right;color:var(--ink)}
 table{border-collapse:collapse;width:100%;font-size:15.5px}
 caption{text-align:left;font:700 20px/1.2 var(--display);text-transform:uppercase;letter-spacing:.03em;margin-bottom:10px}
@@ -154,7 +169,7 @@ td.num{white-space:nowrap}
 
 /* use it */
 .use{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
-pre{margin:0;background:var(--ink);color:#E9EEE9;padding:20px 22px;border-radius:4px;overflow-x:auto;font-size:14px;line-height:1.6}
+pre{margin:0;background:var(--panel);color:#E9EEE9;padding:20px 22px;border-radius:4px;overflow-x:auto;font-size:14px;line-height:1.6}
 pre .c{color:#93A69C}
 .use h3{font-size:22px}
 .use p{color:var(--ink-2);font-size:16.5px}
@@ -165,11 +180,11 @@ pre .c{color:#93A69C}
 .limits li::before{content:"";position:absolute;left:0;top:22px;width:16px;height:16px;border-radius:50%;background:var(--lamp-amber);box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--ink)}
 
 /* footer */
-footer{background:var(--ink);color:var(--paper);padding:56px 0 40px;margin-top:0}
+footer{background:var(--panel);color:var(--panel-ink);padding:56px 0 40px;margin-top:0}
 footer .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:40px}
 footer h2{font:700 34px/1 var(--display);text-transform:uppercase;margin:0 0 12px}
 footer p{color:#C9D1CC;margin:0 0 10px;max-width:56ch}
-footer a{color:var(--paper);text-decoration-color:var(--lamp-red)}
+footer a{color:var(--panel-ink);text-decoration-color:var(--lamp-red)}
 footer .links{display:grid;gap:10px;align-content:start;font:700 20px/1 var(--display);text-transform:uppercase;letter-spacing:.04em}
 footer small{display:block;grid-column:1/-1;border-top:1px solid #3a4741;padding-top:18px;color:#A9B4AE;font-size:13.5px}
 
@@ -310,7 +325,7 @@ footer small{display:block;grid-column:1/-1;border-top:1px solid #3a4741;padding
             <div class="meter"><div><span>Precision</span><i style="--w:62.1%"></i><span class="num">62.1%</span></div><div><span>Recall</span><i style="--w:60.6%"></i><span class="num">60.6%</span></div><div class="fp"><span>False pos.</span><i style="--w:90.4%"></i><span class="num">47</span></div></div></li>
           <li class="bar-row"><div class="label"><span>Single agent</span><small>model reads the whole file</small></div>
             <div class="meter"><div><span>Precision</span><i style="--w:70.7%"></i><span class="num">70.7%</span></div><div><span>Recall</span><i style="--w:99.2%"></i><span class="num">99.2%</span></div><div class="fp"><span>False pos.</span><i style="--w:100%"></i><span class="num">52</span></div></div></li>
-          <li class="bar-row"><div class="label"><span>TrustForge v2</span><small>Challenger traces the data flow</small></div>
+          <li class="bar-row ours"><div class="label"><span>TrustForge v2</span><small>Challenger traces the data flow</small></div>
             <div class="meter"><div><span>Precision</span><i style="--w:78.2%"></i><span class="num">78.2%</span></div><div><span>Recall</span><i style="--w:51.4%"></i><span class="num">51.4%</span></div><div class="fp"><span>False pos.</span><i style="--w:34.6%"></i><span class="num">18</span></div></div></li>
           <li class="bar-row"><div class="label"><span>Hybrid</span><small>evaluation harness only</small></div>
             <div class="meter"><div><span>Precision</span><i style="--w:81.3%"></i><span class="num">81.3%</span></div><div><span>Recall</span><i style="--w:86.6%"></i><span class="num">86.6%</span></div><div class="fp"><span>False pos.</span><i style="--w:48.1%"></i><span class="num">25</span></div></div></li>
