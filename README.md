@@ -1,5 +1,10 @@
 <p align="center">
-  <img src="docs/assets/banner.png" alt="TrustForge AI: an evidence-bound, multi-agent gate for AI-generated pull requests" width="100%">
+  <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/banner-dark-mobile.png">
+    <source media="(max-width: 600px)" srcset="docs/assets/banner-light-mobile.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.png">
+    <img src="docs/assets/banner-light.png" width="100%" alt="TrustForge AI: the signal stays red until the evidence says otherwise. A fail-closed gate for pull requests written by AI coding tools, answering block, review or pass.">
+  </picture>
 </p>
 
 <p align="center">

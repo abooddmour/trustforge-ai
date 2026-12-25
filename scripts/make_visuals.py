@@ -43,28 +43,65 @@ logo = svg(120, 120, mark(0, 0, 1), bg="none").replace('<rect width="120" height
 open(f"{REPO}/docs/assets/logo.svg", "w").write(logo)
 png(logo, f"{REPO}/docs/assets/logo.png", 512)
 
-# banner 1280x400 (rendered at 2x)
-banner = svg(1280, 400,
-    f'<rect x="0" y="0" width="1280" height="400" fill="{PAPER}"/><rect x="0" y="388" width="1280" height="12" fill="{INK}"/>'
-    + mark(70, 70, 1.05) + T(210, 150, "TrustForge AI", 84, up=True, ls=1)
-    + lines(74, 250, ["The signal stays red until", "the evidence says otherwise."], 52, lh=1.0, up=True)
-    + T(74, 352, "An evidence-bound, fail-closed gate for AI-written pull requests.", 26, fill=INK2, fam=B, w=400)
-    + f'<rect x="1000" y="30" width="200" height="340" rx="10" fill="{INK}"/>' + signal(1040, 60, 0.85, "r")
-    + T(1100, 350, "BLOCK until proven", 20, fill="#D8DED9", anchor="middle", up=True, ls=1))
-png(banner, f"{REPO}/docs/assets/banner.png", 2560)
+# banner and social preview: the signal's three aspects are the gate's three verdicts, standing on the track of stages
+THEMES = {"light": dict(bg=PAPER, fg=INK, sub=INK2, edge=RULE, rail=INK), "dark": dict(bg=INK, fg=PAPER, sub="#B9C2BC", edge="#3B4A43", rail="#8D9992")}
+def card(w, h, body, t):
+    return svg(w, h, f'<rect x="2" y="2" width="{w - 4}" height="{h - 4}" rx="18" fill="{t["bg"]}" stroke="{t["edge"]}" stroke-width="3"/>' + body, bg="none")
+def lamp(x, y, r, color, lit):
+    glow = f'<circle cx="{x}" cy="{y}" r="{r * 1.38:.0f}" fill="{color}" opacity="0.30"/>' if lit else ""
+    return glow + f'<circle cx="{x}" cy="{y}" r="{r}" fill="{color if lit else OFF}"/>'
+ASPECTS = [("Block", RED, True), ("Review", AMBER, False), ("Pass", GREEN, False)]
+def head(x, y, t):
+    """Signal head 276x256 with the verdict written beside each lamp."""
+    out = f'<rect x="{x}" y="{y}" width="276" height="256" rx="16" fill="#0B110E" stroke="{t["edge"]}" stroke-width="3"/>'
+    for i, (word, color, lit) in enumerate(ASPECTS):
+        cy = y + 52 + i * 76
+        out += lamp(x + 54, cy, 27, color, lit) + T(x + 108, cy + 16, word, 46, fill="#F4F6F2" if lit else "#7D8981", up=True, ls=1)
+    return out
+def title(t):
+    return (mark(60, 46, 0.88, paper=t["bg"]) if t["fg"] == INK else mark(60, 46, 0.88).replace(f'fill="{INK}"', f'fill="{PAPER}"', 1).replace(f'fill="{PAPER}"/><circle', f'fill="{INK}"/><circle')) \
+        + T(184, 126, "TrustForge AI", 92, fill=t["fg"], up=True, ls=1)
+def track(t):
+    y, out = 372, ""
+    for x in range(64, 1216, 22):
+        out += f'<rect x="{x}" y="{y - 5}" width="5" height="26" fill="{t["edge"]}"/>'
+    for dy in (0, 13):
+        out += f'<rect x="60" y="{y + dy}" width="930" height="4" fill="{t["rail"]}"/>'
+        out += f'<path d="M990 {y + dy + 2} H1220" stroke="{t["rail"]}" stroke-width="4" stroke-dasharray="12 10"/>'
+    out += f'<rect x="989" y="300" width="10" height="80" fill="{t["rail"]}"/>'
+    for x, name in [(100, "Diff"), (320, "Scanner"), (540, "Tests"), (760, "Challenger"), (994, "Gate"), (1150, "Human merges")]:
+        if name != "Human merges":
+            gate = name == "Gate"
+            out += f'<circle cx="{x}" cy="{y + 8}" r="14" fill="{DANGER if gate else t["bg"]}" stroke="{DANGER if gate else t["rail"]}" stroke-width="5"/>'
+        out += T(x, 422, name, 25, fill=t["fg"], w=500, anchor="middle", up=True, ls=1)
+    return out
+HEADLINE = ["The signal stays red until", "the evidence says otherwise."]
+os.makedirs(LI, exist_ok=True)
+for name, t in THEMES.items():
+    wide = (title(t) + lines(62, 214, HEADLINE, 52, lh=1.02, fill=t["fg"], up=True)
+            + T(62, 316, "A fail-closed gate for pull requests written by AI coding tools.", 27, fill=t["sub"], fam=B, w=400)
+            + head(940, 44, t) + track(t))
+    png(card(1280, 448, wide, t), f"{REPO}/docs/assets/banner-{name}.png", 2560)
+    phone = (f'<g transform="translate(6,5) scale(0.9)">{title(t)}</g>' + lines(62, 232, ["The signal stays red", "until the evidence", "says otherwise."], 70, lh=1.0, fill=t["fg"], up=True)
+             + f'<rect x="56" y="430" width="608" height="208" rx="18" fill="#0B110E" stroke="{t["edge"]}" stroke-width="3"/>')
+    for i, (word, color, lit) in enumerate(ASPECTS):
+        x = 160 + i * 200
+        phone += lamp(x, 505, 40, color, lit) + T(x, 610, word, 44, fill="#F4F6F2" if lit else "#7D8981", anchor="middle", up=True, ls=1)
+    phone += lines(62, 700, ["A fail-closed gate for pull requests", "written by AI coding tools."], 34, lh=1.3, fill=t["sub"], fam=B, w=400)
+    png(card(720, 780, phone, t), f"{REPO}/docs/assets/banner-{name}-mobile.png", 1440)
 
 # social preview 1280x640
 def stat(x, big, small1, small2, col=INK):
     return (f'<rect x="{x}" y="430" width="350" height="150" rx="6" fill="{PLATE}" stroke="{INK}" stroke-width="3"/>'
             + T(x + 26, 500, big, 56, fill=col) + T(x + 26, 534, small1, 21, fill=INK2, fam=B, w=400) + T(x + 26, 560, small2, 21, fill=INK2, fam=B, w=400))
+t = THEMES["light"]
 social = svg(1280, 640,
-    mark(70, 52, 0.75) + T(170, 112, "TrustForge AI", 54, up=True, ls=1)
-    + lines(72, 228, ["The signal stays red", "until the evidence", "says otherwise."], 76, lh=0.98, up=True)
-    + f'<rect x="72" y="388" width="1136" height="4" fill="{INK}"/>'
-    + stat(72, "47 to 18", "false positives", "vs the static scan")
+    title(t) + lines(62, 232, HEADLINE, 58, lh=1.02, up=True)
+    + T(62, 356, "A fail-closed gate for pull requests written by AI coding tools.", 28, fill=INK2, fam=B, w=400)
+    + head(940, 52, t)
+    + stat(62, "47 to 18", "false positives", "vs the static scan")
     + stat(465, "62% to 78%", "precision", "OWASP Benchmark, 3 runs")
-    + stat(858, "61% to 51%", "recall: the trade-off,", "stated plainly", col=DANGER)
-    + f'<rect x="950" y="40" width="250" height="330" rx="10" fill="{INK}"/>' + signal(1015, 62, 0.86, "r"))
+    + stat(868, "61% to 51%", "recall: the trade-off,", "stated plainly", col=DANGER))
 png(social, f"{REPO}/docs/assets/social-preview.png", 1280)
 png(social, f"{REPO}/site/assets/social-preview.png", 1280)
 png(social, f"{LI}/cover-1280x640.png", 1280)
