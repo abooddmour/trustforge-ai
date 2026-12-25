@@ -226,7 +226,7 @@ footer small{display:block;grid-column:1/-1;border-top:1px solid #3a4741;padding
   <div class="hero">
     <div>
       <h1>The signal stays <span class="red">red</span> until the evidence says otherwise.</h1>
-      <p class="lede">TrustForge AI checks pull requests written by AI coding tools. Every finding must point at a real line in a real commit, an independent Challenger tries to knock it down, and plain code, not a model, decides PASS, REVIEW or BLOCK.</p>
+      <p class="lede">TrustForge AI checks pull requests written by AI coding tools. Every finding must point at a real line in a real commit, with a model configured an independent Challenger tries to knock it down, and plain code, not a model, decides PASS, REVIEW or BLOCK.</p>
       <div class="ctas">
         <a class="btn solid" href="https://github.com/abooddmour/trustforge-ai">View the code</a>
         <a class="btn line" href="#results">See the benchmark</a>
@@ -273,10 +273,10 @@ footer small{display:block;grid-column:1/-1;border-top:1px solid #3a4741;padding
       <p>No model decides the route. Each stage hands evidence to the next, and the last signal is plain code that exists twice, in Python and in Rego, so both must agree.</p>
     </div>
     <ol class="track">
-      <li class="stop"><span class="post">1</span><div><h3>Diff</h3><p>Reads exactly the files the pull request changed, at its head commit. Hidden names and odd encodings are decoded, not skipped.</p></div></li>
+      <li class="stop"><span class="post">1</span><div><h3>Diff</h3><p>Reads exactly the files the pull request changed, at its head commit. Hidden names are decoded, and a file the scanner cannot read the way Python does blocks.</p></div></li>
       <li class="stop"><span class="post">2</span><div><h3>Scanner</h3><p>Semgrep with local rules. The code under review cannot switch it off, and a file it did not scan stops the line.</p></div></li>
       <li class="stop"><span class="post">3</span><div><h3>Tests</h3><p>Optionally runs the project's tests in a scrubbed sandbox inside a throwaway CI runner.</p></div></li>
-      <li class="stop"><span class="post">4</span><div><h3>Challenger</h3><p>Re-checks file, line, excerpt and commit, then traces source, sink and data flow to confirm or reject.</p></div></li>
+      <li class="stop"><span class="post">4</span><div><h3>Challenger</h3><p>Re-checks file, line, excerpt and commit, then, with a model, traces source, sink and data flow to confirm or reject.</p></div></li>
       <li class="stop gate"><span class="post">5</span><div><h3>Gate</h3><p>Turns the claims into PASS, REVIEW or BLOCK and posts it on the pull request. A human still merges.</p></div></li>
     </ol>
     <p class="parity">A parity test runs every case through both gates. If the Python gate and the Rego policy ever disagree, the build fails.</p>

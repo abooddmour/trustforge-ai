@@ -21,7 +21,7 @@
 
 Someone still has to decide whether a change written by an AI coding tool is safe to merge. Static scanners raise many false alarms. LLM reviewers can be wrong, and a pull request can carry text aimed at the reviewer itself.
 
-**TrustForge AI treats both as untrusted and lets code, not a model, make the final call.** Agents propose findings. An independent Challenger tries to refute each one. A deterministic, fail-closed Policy Gate decides **PASS**, **REVIEW** or **BLOCK**, and a human merges.
+**TrustForge AI treats both as untrusted and lets code, not a model, make the final call.** Agents propose findings. With a model configured, an independent Challenger tries to refute each one; without one, every finding goes to a human. A deterministic, fail-closed Policy Gate decides **PASS**, **REVIEW** or **BLOCK**, and a human merges.
 
 <p align="center">
   <img src="docs/demo.gif" alt="Three real offline runs: a vulnerable change gives REVIEW, a clean change gives PASS, a missing scanner gives BLOCK" width="100%">
@@ -35,7 +35,7 @@ Someone still has to decide whether a change written by an AI coding tool is saf
 - **One gate, two implementations.** The same policy in Python and in Rego (Open Policy Agent), with a parity test over every case.
 - **Measured on a public benchmark.** 294 tests of the OWASP Benchmark for Python, 3 runs per model variant, raw results committed.
 - **Private by default, no lock-in.** Runs offline with no key, or with a local Ollama model so code never leaves the machine; Groq, Gemini, OpenAI, Microsoft Foundry or any OpenAI-compatible server are optional.
-- **Hard to switch off.** The code under review cannot silence the scanner or hide a changed file, and CI attacks the GitHub Action on every push to prove it.
+- **Hard to switch off.** The code under review cannot silence the scanner or hide a changed file, and CI attacks the GitHub Action on every push to check it.
 
 ## How it works
 
@@ -217,6 +217,7 @@ In an ordered list, each provider takes its own `TF_<NAME>_MODEL`, `TF_<NAME>_EN
 | Model or tool outage | Scanner or agent failure blocks; model failure stays UNVERIFIED and goes to a human |
 | Code under review tries to silence the scanner | `nosemgrep` comments and `.semgrepignore` files are ignored, changed files are passed by name, and any Python file semgrep did not scan fails the scan (BLOCK) |
 | A diff that hides files (odd names, binary attributes) | Names are unquoted, text diffs are forced, and an entry the parser cannot read means the whole tree is scanned |
+| Git attributes or a byte order mark make the scanner read something other than what runs | A Python file rewritten on checkout (`working-tree-encoding`, `filter`) or starting with a byte order mark BLOCKs |
 | Scanning a different tree than the one named | The action scans exactly the head commit in a clean worktree, and the diff is taken from the merge base |
 | Hostile text in the PR comment | HTML and Markdown links escaped, mentions neutralised, code fences longer than any backtick run; only the bot's own comment is ever updated |
 | Fork PRs and secrets | `pull_request` trigger, read-only token, actions pinned to commit SHAs |
@@ -243,6 +244,7 @@ The full table, with the test behind each line, is in the [threat model](docs/TH
 - Without `--strict`, a model's REJECTED verdict is trusted: a pull request that talks the Challenger's model into rejecting a real finding can reach PASS. `--strict` (on by default in the action) closes this for high and critical findings. See the [threat model](docs/THREAT_MODEL.md).
 - The test sandbox is process-level containment only, not a security boundary. Run it inside an ephemeral CI runner.
 - Only findings on changed lines count. A change elsewhere that makes an old line dangerous (for example, removing its sanitisation) is not reported.
+- The scanner BLOCKs Python files saved with a byte order mark, and Python files with a `working-tree-encoding` or `filter` git attribute. Save them as plain UTF-8 and remove the attribute.
 - Python only, one benchmark, one model, 3 runs.
 
 ## Roadmap
