@@ -29,7 +29,10 @@ Someone still has to decide whether a change written by an AI coding tool is saf
 **TrustForge AI treats both as untrusted and lets code, not a model, make the final call.** Agents propose findings. With a model configured, an independent Challenger tries to refute each one; without one, every finding goes to a human. A deterministic, fail-closed Policy Gate decides **PASS**, **REVIEW** or **BLOCK**, and a human merges.
 
 <p align="center">
-  <img src="docs/demo.gif" alt="Three real offline runs: a vulnerable change gives REVIEW, a clean change gives PASS, a missing scanner gives BLOCK" width="800">
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/demo-mobile.gif">
+    <img src="docs/demo.gif" alt="Three real offline runs: a vulnerable change gives REVIEW, a clean change gives PASS, a missing scanner gives BLOCK" width="800">
+  </picture>
 </p>
 
 ## Highlights
