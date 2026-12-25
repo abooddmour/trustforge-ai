@@ -4,21 +4,7 @@ All notable changes to this project are listed here. Dates are in day/month/year
 
 ## [0.1.1] - 25/12/2026
 
-Security release. A penetration test of 0.1.0 found ways for a pull request to reach PASS; upgrade and move the action pin.
-
-### Security
-- The action could import modules from the pull request's own folder, so a pull request could forge the verdict and run code in the gate step.
-- Findings could be pushed "outside the diff" by form feeds and other line separators, by an added line that looks like a file header, or by renaming a text file to `.py`.
-- Code could be hidden from the scanner with look-alike identifiers, a lone carriage return or a source encoding such as UTF-7. These now BLOCK.
-- Submodules, compiled or archived modules, `.PY`/`.pyw` files and extensionless Python scripts were not looked at. They now give REVIEW.
-- With `--run-tests`, the project's tests could edit evidence before it was checked.
-- The model provider client followed redirects, which sent the API key to another host.
-- Very long results could exceed GitHub's comment size and leave an older verdict in place.
-- A `.gitattributes` with `working-tree-encoding` could make the gate judge different bytes than the ones that run. Such files, and `filter` attributes on Python files, now BLOCK.
-- A byte order mark could hide a call on the first line (it now BLOCKs), and editing the target of a `.py` symlink was not scanned (it now BLOCKs).
-- The rules missed SQL built from adjacent string literals and unsafe YAML loaders.
-- A `strict` value other than `true` (such as `True`) turned strict mode off; only `false` does now.
-- Requests to a `localhost` model could go through an HTTP proxy.
+Security hardening and bug fixes. Upgrading is recommended: move the action pin to the new commit.
 
 ## [0.1.0] - 22/12/2026
 

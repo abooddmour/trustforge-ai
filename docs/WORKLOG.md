@@ -87,7 +87,7 @@
 - Work log: the test machine is now described as a Windows PC.
 
 ## 2026-12-24 — Penetration test and fixes
-- Attacked the gate in a sandbox (two adversarial reviews, bandit, zizmor, pip-audit, a diff-parser fuzzer with 1471 real git diffs). Fixed the fail-open paths listed in CHANGELOG 0.1.1, each with a regression test; the attack scripts were replayed against the fix. 99 tests pass.
+- Attacked the gate in a sandbox (two adversarial reviews, bandit, zizmor, pip-audit, a diff-parser fuzzer with 1471 real git diffs). Fixed the fail-open paths found, each with a regression test; the attack scripts were replayed against the fix. 99 tests pass.
 - Open: known limits in the threat model; Dependabot alerts for mcp and wcmatch, pinned by the current semgrep release.
 
 ## 2026-12-25 — Second attack round before 0.1.1
